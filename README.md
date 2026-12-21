@@ -6,8 +6,7 @@ SYSGuard coordina strumenti di audit Linux già esistenti, centralizzando selezi
 diagnostica, esiti, attendibilità e report. Non sostituisce gli scanner nativi e
 non certifica la sicurezza del sistema.
 
-Versione stabile **v2.4.1**, con procedura di aggiornamento dalla v2.4
-verificata. Non è un installer generico per sistemi nuovi.
+Versione stabile **v2.4.2**, con procedura di aggiornamento dalla v2.4.1. Non è un installer generico per sistemi nuovi.
 
 ## Funzionalità
 

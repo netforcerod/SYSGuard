@@ -1,5 +1,5 @@
-Synthetic filesystem tests, v2.4 -> v2.4.1:
+Synthetic filesystem tests, v2.4.1 -> v2.4.2:
 9/9 passed, including prepare, full transaction/rollback, faults before
 and after replacement, backup and installed file tampering, duplicate
-upgrade and unexpected new destination. No production deploy performed.
+upgrade and missing old destination. No production deploy performed.
 The production wrapper and common lock require the operator preflight.

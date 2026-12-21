@@ -132,7 +132,7 @@ def preflight(args, central=CENTRAL, reader=read_checked):
               "reserve" if status in ("AIDE_CONTRACT_PENDING","UNVERIFIED_ACCESS","UNKNOWN") else "plain")
         emit(kind, f"{s.module:<10} origine={s.origin:<7} modalita={s.mode:<7} stato={status}")
         if s.path:
-            print("  Percorso: " + ascii(s.path))
+            print(" " * 11 + "Percorso: " + ascii(s.path))
     print("METADATA_OK: verifica limitata a percorso, proprietario, permessi e tipo.")
     print("NATIVE_DELEGATED: selezione delegata; configurazione nativa non verificata.")
     print("Nessuna validazione semantica, nessun audit, nessuna modifica.")

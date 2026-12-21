@@ -1,7 +1,7 @@
 from pathlib import Path
 import json,os,runpy,shutil,tempfile,unittest
 HERE=Path(__file__).resolve().parent
-M=runpy.run_path(str(HERE/"deploy-v241.py"))
+M=runpy.run_path(str(HERE/"deploy-v242.py"))
 NEW=M["NEW"]; OLD=M["OLD"]; Tx=M["Transaction"]; Refused=M["Refused"]
 UID=os.geteuid(); GID=os.getegid()
 class Tests(unittest.TestCase):
@@ -9,7 +9,7 @@ class Tests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         home=Path(self.tmp.name); self.root=home/"root"; self.root.mkdir(); self.stage=home/"stage"; self.stage.mkdir()
-        oldsrc=HERE.parent.parent/"sysguard-v2.4-release"; newsrc=HERE.parent
+        oldsrc=HERE.parent.parent/"sysguard-v2.4.1-release"; newsrc=HERE.parent
         backup=self.stage/"deploy-backup"; backup.mkdir()
         self.old={}
         for rel in NEW:
@@ -17,7 +17,7 @@ class Tests(unittest.TestCase):
             new=self.stage/"new"/rel; new.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(newsrc/rel,new)
             if rel in OLD:
-                shutil.copyfile(oldsrc/rel,dst); dst.chmod(0o751 if "bin/sysguard-v2" in rel else int(OLD[rel][0],8))
+                shutil.copyfile(oldsrc/rel,dst); dst.chmod(int(OLD[rel][0],8))
                 os.setxattr(dst,"user.sysguard-lab",b"old")
                 target=backup/"files"/rel; target.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(dst,target)
                 self.old[rel]=M["meta"](dst,UID,GID)
@@ -56,7 +56,7 @@ class Tests(unittest.TestCase):
     def test_old_changed(self):
         (self.root/next(iter(OLD))).write_bytes(b"changed")
         with self.assertRaises(Refused): self.tx().upgrade()
-    def test_unexpected_new(self):
-        p=next(x for x in NEW if x not in OLD); (self.root/p).write_bytes(b"other")
+    def test_missing_old(self):
+        p=next(iter(OLD)); (self.root/p).unlink()
         with self.assertRaises(Refused): self.tx().upgrade()
 if __name__=="__main__": unittest.main(verbosity=2)

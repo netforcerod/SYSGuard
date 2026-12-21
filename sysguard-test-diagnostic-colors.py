@@ -40,7 +40,7 @@ class DiagnosticsTests(unittest.TestCase):
     def test_platform_colors(self):
         rc,out,err=self.platform()
         self.assertEqual(rc,1);self.assertEqual(err,"")
-        self.assertIn(ESC+"[35mSYSGuard v2.4.1 - diagnostica piattaforma"+ESC+"[0m",out)
+        self.assertIn(ESC+"[35mSYSGuard v2.4.2 - diagnostica piattaforma"+ESC+"[0m",out)
         self.assertIn(ESC+"[32mBash",out)
         self.assertIn(ESC+"[38;5;208mAIDE",out)
         self.assertIn(ESC+"[38;5;208mAWK",out)
@@ -74,6 +74,9 @@ class DiagnosticsTests(unittest.TestCase):
             self.assertEqual(rc,0)
             rows=[line for line in ANSI.sub("",out).splitlines() if re.match(r"^(aide|rkhunter|lynis) +origine=",line)]
             self.assertEqual(len(rows),3)
+            paths=[line for line in ANSI.sub("",out).splitlines() if line.lstrip().startswith("Percorso:")]
+            self.assertEqual(len(paths),2)
+            self.assertTrue(all(line.index("Percorso:")==rows[0].index("origine=") for line in paths))
             for column in ("origine=","modalita=","stato="):
                 self.assertEqual(len({line.index(column) for line in rows}),1,column)
             self.assertRegex(rows[0],r"origine=default +modalita=legacy +stato=METADATA_OK$")

@@ -1,4 +1,4 @@
-# SYSGuard v2.4.1 — Guida utente
+# SYSGuard v2.4.2 — Guida utente
 
 ## Audit e diagnostica
 Piattaforme obiettivo x86_64: Debian 12/13; Ubuntu 22.04/24.04/26.04 LTS.
