@@ -1,0 +1,17 @@
+# Architettura
+
+- CLI Bash: orchestrazione, stato del ciclo di audit, gestione lock e log.
+- Helper Python: piattaforma, configurazioni, profili AIDE, classificazione
+  debsecan, motore OVAL e correlazione, modello e pubblicazione dei report.
+- Scanner esterni: dipendenze native della piattaforma; debsecan su Debian,
+  OVAL su Debian/Ubuntu, AIDE, rkhunter, Lynis secondo disponibilità.
+- Modello report: uno snapshot condiviso da console, TXT e JSON. Campi non
+  disponibili non equivalgono a zero. La correlazione non esclude segnalazioni.
+- Dati operativi: separati dal codice. Profili, configurazioni, log, report,
+  database AIDE e lock non appartengono al repository.
+
+`DEPLOY-MANIFEST.tsv` elenca i 26 file runtime e i modi di destinazione;
+`MAN-DEPLOY.tsv` elenca le quattro pagine man. Gli altri file sono sorgenti
+di test, fixture o documentazione, non payload di installazione.
+Il validatore Lynis AWK storico è un riferimento separato da preservare se
+già installato; la sua compatibilità deve essere verificata.

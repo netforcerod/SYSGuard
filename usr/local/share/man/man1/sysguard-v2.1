@@ -1,0 +1,179 @@
+.TH SYSGUARD-V2 1 "21 dicembre 2026" "SYSGuard 2.4.1" "Manuale dell'amministratore"
+.SH NOME
+sysguard-v2 \- orchestratore modulare di audit di sicurezza Linux
+.SH SINTASSI
+.B sysguard-v2
+.I comando
+.RI [ opzioni ]
+.SH DESCRIZIONE
+SYSGuard coordina AIDE, rkhunter, Lynis, debsecan e OpenSCAP OVAL.
+Raccoglie gli esiti, distingue rilievi ed errori operativi e produce
+un riepilogo. Non sostituisce gli strumenti nativi e non certifica
+l'assenza di compromissioni o vulnerabilità.
+.PP
+Piattaforme obiettivo x86_64: Debian 12 e 13; Ubuntu 22.04, 24.04 e
+26.04 LTS. Debian 12 è stato collaudato su host reale; le altre
+piattaforme in container. Il collaudo container non equivale a quello
+su host o macchina virtuale.
+.SH COMANDI DI AUDIT
+.TP
+.B \-\-check
+Controlli applicabili, compreso il backend vulnerabilità online.
+.TP
+.B \-\-offline
+Controlli locali; esclude i backend vulnerabilità online.
+Non equivale a imporre l'isolamento di rete a tutti gli strumenti nativi.
+.TP
+.B \-\-rkhunter
+Controllo rootkit con rkhunter.
+.TP
+.B \-\-lynis
+Audit di sicurezza Lynis.
+.TP
+.B \-\-debsecan
+Scansione Debian con debsecan in modalità only-fixed e classificazione
+informativa. Non applicabile a Ubuntu.
+.TP
+.B \-\-vulnerabilities
+Debian: debsecan, oppure OVAL se debsecan non è disponibile.
+Ubuntu: OVAL. Non effettua fallback in caso di errore dello scanner.
+.TP
+.B \-\-vulnerabilities-all
+Debian: entrambi i motori applicabili e correlazione per CVE se entrambi
+forniscono risultati validi. Ubuntu: solo OVAL.
+.TP
+.B \-\-oval
+Scansione OpenSCAP con le definizioni OVAL della distribuzione.
+.SH COMANDI DI MANUTENZIONE
+.TP
+.B \-\-init
+Genera una nuova baseline AIDE candidata.
+.TP
+.B \-\-update
+Genera un candidato di aggiornamento AIDE, senza sostituire la baseline.
+.TP
+.B \-\-compare
+Confronta baseline e candidato.
+.TP
+.B \-\-promote
+Verifica e promuove il candidato dopo conferma esplicita.
+Consultare
+.BR sysguard-aide (7).
+.TP
+.B \-\-rkhunter-propupd
+Aggiorna il database delle proprietà rkhunter dopo conferma.
+Non eseguire per occultare rilievi ancora da investigare.
+.SH DIAGNOSTICA
+.TP
+.B \-\-system-info
+Identifica sistema e backend previsto.
+.TP
+.B \-\-doctor
+Verifica disponibilità e versioni dei moduli, oltre al preflight
+delle configurazioni. Non esegue scanner.
+.TP
+.B \-\-config-check
+Verifica risoluzione e metadati delle configurazioni.
+Non costituisce validazione semantica completa.
+.TP
+.B \-\-list-aide-profiles
+Inventario AIDE in sola lettura.
+L'opzione
+.B \-\-verbose
+mostra maggiori dettagli. Per verificare dati privati occorre root.
+.TP
+.BR \-\-help ", " \-h
+Mostra la sintassi. È il comando predefinito.
+.SH OPZIONI
+Specificare le opzioni dopo il comando. Le opzioni di configurazione sono
+ammesse soltanto con i comandi pertinenti; sono tutte ammesse per
+.B \-\-doctor
+e
+.BR \-\-config-check .
+.TP
+.BI \-\-conf-aide= legacy|PERCORSO
+Audit generale e offline, init, update, compare, promote.
+.TP
+.BI \-\-conf-rkhunter= default|PERCORSO
+Audit generale e offline, rkhunter e rkhunter-propupd.
+.TP
+.BI \-\-conf-lynis= default|PERCORSO
+Audit generale e offline, lynis.
+.TP
+.B \-\-allow-debian-feed-time-anomaly
+Solo su Debian con
+.B \-\-oval
+o
+.BR \-\-vulnerabilities-all .
+Consente una specifica eccezione temporale per i metadati Debian con
+offset -04:00. L'interpretazione rimane un'ipotesi dichiarata e genera
+una riserva di attendibilità; non è una disattivazione delle verifiche.
+.TP
+.BI \-\-color= auto|always|never
+Auto (predefinito) considera terminale, TERM e NO_COLOR.
+Always forza i colori; never li disattiva. Log e report non sono colorati.
+.TP
+.B \-\-report
+Pubblica un report di audit. Per il percorso esplicito usare
+.BR \-\-report= /percorso/file .
+Non sovrascrive un file esistente.
+.TP
+.BI \-\-report-format= txt|json
+Richiede
+.BR \-\-report .
+Il formato predefinito è txt. Report ammessi soltanto per i comandi
+di audit. Consultare
+.BR sysguard-report (7).
+.SH PRIVILEGI
+Gli audit e le operazioni di manutenzione richiedono root.
+La diagnostica può essere eseguita senza root; i dati privati possono
+risultare non verificabili. Un lock comune impedisce operazioni SYSGuard
+concorrenti; non cancellare il file di lock.
+.SH CODICI DI USCITA
+.TP
+.B 0
+Esito operativo senza rilievi; per manutenzione o diagnostica,
+consultare sempre il messaggio specifico.
+.TP
+.B 10
+Avvisi, copertura parziale, riserva di attendibilità oppure dati
+diagnostici non verificabili.
+.TP
+.B 1
+Errore operativo (scanner, configurazione, lock o pubblicazione).
+.TP
+.B 2
+Uso CLI non valido.
+.PP
+Un audit con codice 10 richiede valutazione dei rilievi. Un codice 0
+non certifica la sicurezza del sistema. I codici nativi degli scanner
+non sono necessariamente i codici di SYSGuard.
+.SH FILE
+.TP
+.I /usr/local/etc/sysguard/sysguard.conf
+Configurazione facoltativa.
+.TP
+.I /var/log/sysguard-v2.log
+Log dettagliato.
+.TP
+.I /var/log/sysguard/reports/
+Destinazione predefinita report.
+.TP
+.I /run/sysguard/sysguard.lock
+Lock operativo comune.
+.SH ESEMPI
+.nf
+sysguard-v2 \-\-doctor
+sudo sysguard-v2 \-\-offline \-\-report
+sudo sysguard-v2 \-\-vulnerabilities-all \-\-report \-\-report-format=json
+sudo sysguard-v2 \-\-list-aide-profiles \-\-verbose
+.fi
+.SH VEDERE ANCHE
+.BR sysguard.conf (5),
+.BR sysguard-aide (7),
+.BR sysguard-report (7),
+.BR aide (1),
+.BR rkhunter (8),
+.BR lynis (8),
+.BR debsecan (1),
+.BR oscap (8)

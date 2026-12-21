@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "run_id": "lab-02",
+  "host": "AuditLab",
+  "scope": "host",
+  "mode": "vulnerabilities-all",
+  "log_path": "/var/log/sysguard-v2.log",
+  "sysguard_version": "2.4-dev",
+  "platform": {
+    "id": "debian",
+    "version": "12",
+    "codename": "bookworm",
+    "arch": "x86_64"
+  },
+  "started_utc": "2026-12-20T15:00:00Z",
+  "finished_utc": "2026-12-20T15:00:19.500Z",
+  "duration_ms": 19500,
+  "records": [
+    {
+      "module": "aide",
+      "status": "NOT_REQUESTED",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Fuori dal perimetro richiesto.",
+      "metrics": {}
+    },
+    {
+      "module": "rkhunter",
+      "status": "NOT_REQUESTED",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Fuori dal perimetro richiesto.",
+      "metrics": {}
+    },
+    {
+      "module": "lynis",
+      "status": "NOT_REQUESTED",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Fuori dal perimetro richiesto.",
+      "metrics": {}
+    },
+    {
+      "module": "debsecan",
+      "status": "WARNING",
+      "assurance": "normal",
+      "started": true,
+      "reason": "Segnalazioni operative da approfondire (only-fixed).",
+      "metrics": {
+        "raw_findings": 120,
+        "unique_cves": 10,
+        "report": 100,
+        "review": 15,
+        "ignore": 5
+      }
+    },
+    {
+      "module": "oval",
+      "status": "WARNING",
+      "assurance": "reserve",
+      "started": true,
+      "reason": "Definizioni positive; compatibilita temporale Debian esplicita.",
+      "metrics": {
+        "feed_definitions": 69058,
+        "positive_definitions": 2
+      },
+      "helper_exit": 12
+    },
+    {
+      "module": "cve_correlation",
+      "status": "OK",
+      "assurance": "normal",
+      "started": true,
+      "reason": "Confronto informativo per CVE, non per pacchetto/versione.",
+      "metrics": {
+        "unique_debsecan": 10,
+        "unique_oval": 2,
+        "common": 1,
+        "only_debsecan": 9,
+        "only_oval": 1,
+        "union": 11
+      }
+    }
+  ],
+  "global_errors": 0,
+  "fatal": false,
+  "summary": {
+    "counters": {
+      "controls_ok": 0,
+      "warnings": 2,
+      "errors": 0,
+      "skipped": 0,
+      "feed_warnings": 1
+    },
+    "status": "RESERVE",
+    "exit_code": 10,
+    "scanner_started": 2,
+    "incomplete": false
+  }
+}

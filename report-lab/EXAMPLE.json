@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "run_id": "lab-01",
+  "host": "AuditLab",
+  "scope": "host",
+  "mode": "offline",
+  "log_path": "/var/log/sysguard-v2.log",
+  "sysguard_version": "2.4-dev",
+  "platform": {
+    "id": "debian",
+    "version": "12",
+    "codename": "bookworm",
+    "arch": "x86_64"
+  },
+  "started_utc": "2026-12-20T15:00:00Z",
+  "finished_utc": "2026-12-20T15:01:00Z",
+  "duration_ms": 60000,
+  "records": [
+    {
+      "module": "aide",
+      "status": "OK",
+      "assurance": "normal",
+      "started": true,
+      "reason": "Test sintetico",
+      "metrics": {}
+    },
+    {
+      "module": "rkhunter",
+      "status": "WARNING",
+      "assurance": "normal",
+      "started": true,
+      "reason": "Test sintetico",
+      "metrics": {
+        "warning_messages": 3
+      }
+    },
+    {
+      "module": "lynis",
+      "status": "OK",
+      "assurance": "normal",
+      "started": true,
+      "reason": "Test sintetico",
+      "metrics": {
+        "hardening_index": 96,
+        "warnings": 0
+      }
+    },
+    {
+      "module": "debsecan",
+      "status": "NOT_REQUESTED",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Test sintetico",
+      "metrics": {}
+    },
+    {
+      "module": "oval",
+      "status": "NOT_REQUESTED",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Test sintetico",
+      "metrics": {}
+    },
+    {
+      "module": "cve_correlation",
+      "status": "NOT_REQUESTED",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Test sintetico",
+      "metrics": {}
+    }
+  ],
+  "global_errors": 0,
+  "fatal": false,
+  "summary": {
+    "counters": {
+      "controls_ok": 2,
+      "warnings": 1,
+      "errors": 0,
+      "skipped": 0,
+      "feed_warnings": 0
+    },
+    "status": "WARNING",
+    "exit_code": 10,
+    "scanner_started": 3,
+    "incomplete": false
+  }
+}

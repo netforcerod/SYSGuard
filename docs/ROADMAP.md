@@ -1,0 +1,12 @@
+# Roadmap
+
+- v2.4.1: manuali, rifiniture console, predisposizione repository, regressione,
+  release candidate e aggiornamento/rollback verificati.
+- Evoluzioni successive: localizzazione inglese; report HTML con dettagli
+  strutturati e navigabili, senza esporre log o dati sensibili automaticamente.
+- v2.5: valutazione e integrazione Trivy, inizialmente immagini container
+  locali con perimetro distinto dall'host; correlazione e reporting.
+- v3: valutazione del supporto alle distribuzioni RPM e scelta architetturale.
+
+Le fasi successive sono obiettivi da progettare e collaudare, non
+funzionalità già implementate.

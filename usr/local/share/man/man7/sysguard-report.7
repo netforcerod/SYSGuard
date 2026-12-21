@@ -1,0 +1,81 @@
+.TH SYSGUARD-REPORT 7 "21 dicembre 2026" "SYSGuard 2.4.1" "Manuale dell'amministratore"
+.SH NOME
+sysguard-report \- interpretazione e pubblicazione degli esiti di audit
+.SH DESCRIZIONE
+Console, TXT e JSON utilizzano il medesimo modello di riepilogo.
+Il report non è un duplicato integrale dei log nativi: per
+approfondire le evidenze consultare il log dettagliato indicato.
+Le metriche non disponibili non vengono presentate come zero.
+.SH FORMATI E DESTINAZIONI
+.B \-\-report
+pubblica un TXT nella directory
+.IR /var/log/sysguard/reports/ ;
+.B \-\-report-format=json
+seleziona lo schema JSON versione 1.
+Con
+.B \-\-report=/percorso/file
+si specifica una destinazione assoluta. Le directory genitrici esplicite
+devono già esistere ed essere affidabili; niente symlink o sovrascrittura.
+Il report è root:root, 0600; la directory gestita è privata, 0700.
+I file possono contenere informazioni operative sensibili.
+.SH STATI
+.TP
+.B OK
+Controllo completato senza rilievi operativi nel perimetro dichiarato.
+.TP
+.B WARNING
+Rilievi o evidenze da valutare. Un warning rkhunter non equivale
+necessariamente a un rootkit trovato.
+.TP
+.B ERROR
+Errore operativo durante la procedura.
+.TP
+.B SKIPPED
+Modulo previsto ma indisponibile o saltato.
+.TP
+.B NOT_APPLICABLE
+Modulo non applicabile alla piattaforma.
+.TP
+.B NOT_REQUESTED
+Modulo fuori dal perimetro scelto.
+.TP
+.B NOT_RUN
+Modulo o correlazione non eseguiti per condizioni che lo impediscono.
+.PP
+La riserva di attendibilità è distinta dallo stato del controllo.
+STRICT indica il superamento delle verifiche temporali previste;
+DEBIAN_COMPAT indica l'eccezione Debian esplicita e condizionata.
+Nessuno dei due stati certifica da solo la copertura del feed.
+.SH METRICHE
+I contatori di controlli OK, avvisi, errori, moduli saltati e
+avvisi attendibilità sono distinti dal numero di procedure avviate.
+Ad esempio, la validazione della configurazione AIDE può contribuire
+al contatore OK anche se lo scanner rileva modifiche.
+.PP
+Le segnalazioni debsecan e le definizioni positive OVAL hanno
+unità differenti. La correlazione per CVE confronta insiemi di
+identificativi univoci e non pacchetti o versioni. L'assenza nell'altro
+motore non implica un falso positivo né un sistema sicuro.
+L'hardening index Lynis è una metrica del singolo strumento,
+non un punteggio complessivo SYSGuard.
+.SH FINALIZZAZIONE
+Il JSON usa schema_version=1 e distingue il riepilogo dell'audit
+dalla finalizzazione (pulizia, lock e codice del processo nel caso
+di pubblicazione riuscita). Il codice 0 indica esito senza rilievi;
+10 indica avvisi, copertura parziale o riserve; 1 errore operativo.
+Se la pubblicazione richiesta fallisce, il processo restituisce 1
+senza riscrivere gli esiti degli scanner.
+Non è garantita la pubblicazione se l'audit non può essere inizializzato
+in sicurezza o si interrompe prima di produrre uno snapshot valido.
+.SH ESEMPI
+.nf
+sudo sysguard-v2 \-\-offline \-\-report
+sudo sysguard-v2 \-\-vulnerabilities-all \-\-report \-\-report-format=json
+sudo sysguard-v2 \-\-check \-\-report=/var/log/sysguard-audit.txt
+.fi
+Usare un nome non esistente. Un report con codice 10 o 1 non deve
+essere interpretato come una certificazione di assenza di problemi.
+.SH VEDERE ANCHE
+.BR sysguard-v2 (1),
+.BR sysguard.conf (5),
+.BR sysguard-aide (7)
