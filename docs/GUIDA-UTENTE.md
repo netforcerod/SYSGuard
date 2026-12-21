@@ -3,6 +3,8 @@
 ## Audit e diagnostica
 Piattaforme obiettivo x86_64: Debian 12/13; Ubuntu 22.04/24.04/26.04 LTS.
 Il nome del comando rimane sysguard-v2. Con --help si vede la sintassi.
+--version stampa la versione su una sola riga, senza root, log, lock
+o accesso alle configurazioni; non ammette altre opzioni.
 --system-info identifica piattaforma/backend; --doctor verifica disponibilita
 dei moduli; --config-check risolve configurazioni e metadati senza audit.
 --check esegue audit generale, --offline esclude vulnerabilita online;

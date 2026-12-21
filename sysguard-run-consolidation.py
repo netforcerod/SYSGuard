@@ -25,6 +25,7 @@ REQUIRED=[
     ("Report CLI","sysguard-test-report-cli.py",25,"unittest"),
     ("Report JSON","sysguard-test-report-json.py",13,"unittest"),
     ("Consolidamento","sysguard-test-consolidation.py",12,"unittest"),
+    ("Comando versione","sysguard-test-version.py",10,"unittest"),
 ]
 OPTIONAL=("Schema JSON (sviluppo)","sysguard-test-report-schema.py",10,"schema")
 

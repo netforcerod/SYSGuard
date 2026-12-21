@@ -26,6 +26,7 @@ piattaforme. I container non replicano un audit di un host completo.
 ## Utilizzo (dopo installazione verificata)
 
 ```bash
+sysguard-v2 --version
 sysguard-v2 --help
 sudo sysguard-v2 --doctor
 sudo sysguard-v2 --offline --report

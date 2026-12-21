@@ -7,7 +7,7 @@ python3 -I sysguard-run-consolidation.py
 python3 -I test-manuals.py --require-render
 ```
 
-Il primo gate verifica 16 gruppi, 1484 casi cumulativi (gruppi sovrapposti,
+Il primo gate del ramo di sviluppo verifica 17 gruppi, 1494 casi cumulativi (gruppi sovrapposti,
 non test unici), più 10 casi opzionali dello schema JSON se jsonschema è
 disponibile. Il secondo verifica quattro manuali, copertura CLI e rendering
 nativo. I test usano fixture sintetiche e directory temporanee private;

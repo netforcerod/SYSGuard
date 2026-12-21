@@ -17,6 +17,9 @@ Il rollback del codice non annulla modifiche ai dati dell'operatore.
 Le impronte PAYLOAD.sha256 e MAN-PAYLOAD.sha256 documentano questa revisione;
 BASE-PAYLOAD.sha256 documenta il payload v2.4 di riferimento.
 Rigenerare le impronte del nuovo payload a ogni release.
+Sul ramo di sviluppo fix/version-option, manifest e helper deploy v2.4.1
+rimangono riferimenti al rilascio precedente: non usare per installare
+la revisione di sviluppo. Aggiornare entrambi alla prossima release.
 
 ## Procedura v2.4 -> v2.4.1
 

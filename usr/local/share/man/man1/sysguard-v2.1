@@ -84,6 +84,10 @@ mostra maggiori dettagli. Per verificare dati privati occorre root.
 .TP
 .BR \-\-help ", " \-h
 Mostra la sintassi. È il comando predefinito.
+.TP
+.B \-\-version
+Stampa soltanto la versione di SYSGuard su una riga, senza privilegi
+root, configurazione, log, lock o audit. Non accetta altre opzioni.
 .SH OPZIONI
 Specificare le opzioni dopo il comando. Le opzioni di configurazione sono
 ammesse soltanto con i comandi pertinenti; sono tutte ammesse per
@@ -163,6 +167,7 @@ Destinazione predefinita report.
 Lock operativo comune.
 .SH ESEMPI
 .nf
+sysguard-v2 \-\-version
 sysguard-v2 \-\-doctor
 sudo sysguard-v2 \-\-offline \-\-report
 sudo sysguard-v2 \-\-vulnerabilities-all \-\-report \-\-report-format=json

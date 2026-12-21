@@ -23,6 +23,7 @@ _sysguard_v2()
         --doctor
         --config-check
         --list-aide-profiles
+        --version
         --help
         -h
     )
@@ -30,6 +31,7 @@ _sysguard_v2()
     COMPREPLY=()
 
     if (( COMP_CWORD >= 2 )); then
+        [[ "${COMP_WORDS[1]}" == --version ]] && return 0
         cur="${COMP_WORDS[COMP_CWORD]}"
         case "${COMP_WORDS[1]}" in
             --check|--offline|--doctor|--config-check)

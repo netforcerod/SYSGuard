@@ -1,5 +1,10 @@
 # Changelog
 
+## Non rilasciato
+
+- Comando autonomo `--version` con help, completamento Bash e manuale.
+  Nessun accesso a configurazioni, log, lock o scanner; test dedicati.
+
 ## v2.4.1 — 21 dicembre 2026
 
 - Manuali sysguard-v2(1), sysguard.conf(5), sysguard-aide(7), sysguard-report(7).
