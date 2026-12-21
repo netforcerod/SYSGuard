@@ -143,7 +143,7 @@ class TestPreflight(unittest.TestCase):
     def test_help(self):
         r=self.cli("--help")
         self.assertEqual(r.returncode,0)
-        for token in ("2.4.1","--config-check","--conf-aide","Versione stabile."):
+        for token in ("2.4.2","--config-check","--conf-aide","Versione stabile."):
             self.assertIn(token,r.stdout)
 
     def test_doctor_combined_status(self):

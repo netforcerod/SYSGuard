@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# SYSGuard v2.4.1
+# SYSGuard v2.4.2
 # Debian / Ubuntu - AIDE / rkhunter / debsecan / OVAL / Lynis
 #
 
 set -uo pipefail
 
-VERSION="2.4.1"
+VERSION="2.4.2"
 
 # Console only. Disabled until main resolves the requested policy.
 COLOR_STDOUT=0
@@ -2128,6 +2128,7 @@ Uso:
   sysguard-v2 --doctor [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
   sysguard-v2 --config-check [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
   sysguard-v2 --list-aide-profiles [--verbose]
+  sysguard-v2 --version
   sysguard-v2 --help
 
 Versione stabile.
@@ -2211,6 +2212,10 @@ Comandi:
       Inventario AIDE in sola lettura; nessuno scanner o modifica.
       Richiede accesso root per verificare i database privati.
 
+  --version
+      Mostra soltanto la versione di SYSGuard, senza audit o privilegi root.
+      Non accetta altre opzioni.
+
   --help
       Mostra questo messaggio.
 
@@ -2267,6 +2272,16 @@ load_audit_plan() {
 
 main() {
     local command="${1:---help}"
+    # A standalone version query uses only Bash builtins; no helpers,
+    # configuration, root privileges, logging or lock.
+    if [[ "$command" == --version ]]; then
+        if (( $# != 1 )); then
+            printf '[ERROR] --version non accetta altre opzioni.\n' >&2
+            return 2
+        fi
+        printf 'SYSGuard v%s\n' "$VERSION"
+        return $?
+    fi
     local rc=0 color_mode=auto color_seen=0 arg report_format_seen=0
     local -a forwarded=()
     REPORT_REQUESTED=0 REPORT_DEST="" REPORT_FORMAT=txt REPORT_SNAPSHOT=""

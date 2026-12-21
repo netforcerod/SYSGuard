@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.4.2 — 21 dicembre 2026
+
+- Comando autonomo `--version` con help, completamento Bash e manuale.
+  Nessun accesso a configurazioni, log, lock o scanner; test dedicati.
+- Percorsi nelle configurazioni: dettaglio indentato e allineato alla colonna origine.
+- Aggiornamento incrementale e rollback dalla v2.4.1.
+
 ## v2.4.1 — 21 dicembre 2026
 
 - Manuali sysguard-v2(1), sysguard.conf(5), sysguard-aide(7), sysguard-report(7).

@@ -1,5 +1,6 @@
 # Roadmap
 
+- v2.4.2: opzione --version, allineamento dettagli configurazioni, manutenzione.
 - v2.4.1: manuali, rifiniture console, predisposizione repository, regressione,
   release candidate e aggiornamento/rollback verificati.
 - Evoluzioni successive: localizzazione inglese; report HTML con dettagli
