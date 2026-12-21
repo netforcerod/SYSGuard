@@ -1,0 +1,79 @@
+.TH SYSGUARD.CONF 5 "21 dicembre 2026" "SYSGuard 2.4.1" "Manuale dell'amministratore"
+.SH NOME
+sysguard.conf \- selezione centralizzata delle configurazioni SYSGuard
+.SH DESCRIZIONE
+Il file facoltativo
+.I /usr/local/etc/sysguard/sysguard.conf
+permette di selezionare le configurazioni degli strumenti senza
+specificarle a ogni esecuzione. Non viene creato automaticamente.
+L'assenza del file mantiene il comportamento compatibile.
+.SH PRECEDENZA
+.nf
+1. Opzione esplicita CLI del modulo
+2. Selezione nel file centrale
+3. Default compatibile
+.fi
+.PP
+Una configurazione non valida non viene ignorata per effettuare
+silenziosamente un fallback.
+.SH FORMATO
+Sottoinsieme INI: sezioni e coppie chiave=valore, una selezione per
+sezione. Righe vuote e commenti su riga autonoma con # o ; sono ammessi.
+Sezioni e chiavi sconosciute o duplicate non sono ammesse. Non utilizzare
+interpolazione, include o commenti in linea.
+.PP
+Esempio completo dei default:
+.nf
+[aide]
+config=legacy
+
+[rkhunter]
+config=default
+
+[lynis]
+profile=default
+.fi
+.SH SEZIONI
+.TP
+.B [aide]
+Chiave config: legacy oppure percorso assoluto di un file .conf
+alternativo conforme al contratto descritto in
+.BR sysguard-aide (7).
+Legacy seleziona
+.IR /usr/local/etc/sysguard/aide-sysguard-v2.conf .
+Non è previsto il valore default per AIDE.
+.TP
+.B [rkhunter]
+Chiave config: default oppure percorso assoluto della configurazione.
+Default delega la selezione a rkhunter. Una configurazione esplicita
+viene sottoposta al preflight dedicato e ai controlli nativi.
+.TP
+.B [lynis]
+Chiave profile: default oppure percorso assoluto del profilo.
+Default delega a Lynis. Il profilo esplicito usa report e log privati
+del relativo audit, senza sovrascrivere i consueti report nativi.
+.SH SICUREZZA
+File regolari, appartenenti a root, nella catena di directory affidabili,
+non scrivibili da gruppo o altri. Non utilizzare collegamenti simbolici,
+hard link per i file o percorsi non canonici. La sola verifica dei metadati
+non rende affidabile il contenuto di un file: l'amministratore deve
+controllare le configurazioni prima dell'uso.
+.SH DIAGNOSTICA
+.B sysguard-v2 \-\-config-check
+mostra origine, modalità, stato e percorso di ciascuna selezione.
+METADATA_OK riguarda i metadati; NATIVE_DELEGATED indica che la selezione
+è demandata allo scanner. AIDE_CONTRACT_PENDING significa che il
+preflight operativo del contratto è ancora necessario.
+UNVERIFIED_ACCESS indica accesso insufficiente; non certifica il file.
+L'audit effettua separatamente la validazione applicabile.
+.SH ESEMPI
+.nf
+sysguard-v2 \-\-config-check
+sudo sysguard-v2 \-\-doctor \-\-conf-aide=legacy
+sudo sysguard-v2 \-\-offline \-\-conf-lynis=/etc/lynis/custom.prf
+.fi
+L'ultimo esempio presuppone che il profilo esista e sia affidabile.
+.SH VEDERE ANCHE
+.BR sysguard-v2 (1),
+.BR sysguard-aide (7),
+.BR sysguard-report (7)

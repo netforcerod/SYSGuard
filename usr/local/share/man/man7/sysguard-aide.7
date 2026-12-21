@@ -1,0 +1,94 @@
+.TH SYSGUARD-AIDE 7 "21 dicembre 2026" "SYSGuard 2.4.1" "Manuale dell'amministratore"
+.SH NOME
+sysguard-aide \- ciclo di vita delle baseline AIDE e gestione multiprofilo
+.SH DESCRIZIONE
+AIDE confronta lo stato osservato del filesystem con una baseline.
+SYSGuard mantiene indipendenti i profili, i database di riferimento
+e i candidati. Non promuove automaticamente un candidato.
+.SH PROFILO LEGACY
+Configurazione:
+.IR /usr/local/etc/sysguard/aide-sysguard-v2.conf .
+Baseline:
+.IR /var/lib/sysguard/aide/aide-custom-v2.db .
+Candidato: stesso nome con suffisso .out.
+.PP
+Usare
+.B \-\-conf-aide=legacy
+per selezionarlo esplicitamente.
+.SH PROFILI ALTERNATIVI
+Ogni profilo dispone di una directory dedicata sotto
+.IR /var/lib/sysguard/aide-profiles/ .
+L'identificativo comincia con una lettera minuscola o cifra e contiene
+solo lettere minuscole ASCII, cifre, trattini e underscore;
+lunghezza massima 63 caratteri.
+La directory radice dei profili e quella del singolo profilo devono
+essere predisposte dall'amministratore con modo 0700 e proprietà root.
+Database e metadati privati richiedono modo 0600.
+.PP
+Il file .conf può risiedere in una directory di configurazione affidabile.
+Il contratto alternativo supporta un sottoinsieme restrittivo di AIDE:
+ASCII, direttive database locali esplicite, gzip_dbout, report_url=stdout,
+gruppi e regole ammesse. Non supporta macro, include o URI remoti.
+Esempio illustrativo, da adattare al perimetro desiderato:
+.nf
+database_in=file:/var/lib/sysguard/aide-profiles/esempio/aide.db
+database_out=file:/var/lib/sysguard/aide-profiles/esempio/aide.db.out
+database_new=file:/var/lib/sysguard/aide-profiles/esempio/aide.db.out
+gzip_dbout=no
+report_url=stdout
+/etc/ R
+.fi
+.PP
+Il candidato deve avere il nome aide.db.out nella stessa directory
+della baseline aide.db. Le identità e le impronte del profilo,
+della configurazione e dei database sono verificate tramite metadati.
+Non modificare manualmente i record di provenienza per forzare
+l'accettazione. File orfani, modifiche del contratto o incongruenze
+richiedono una valutazione esplicita.
+.SH CICLO DI VITA
+.TP
+.B \-\-init
+Crea un candidato iniziale (non una baseline già promossa).
+.TP
+.B \-\-update
+Genera un candidato aggiornato preservando la baseline.
+.TP
+.B \-\-compare
+Confronta baseline e candidato, quando entrambi sono disponibili.
+.TP
+.B \-\-promote
+Verifica nuovamente e richiede conferma esplicita.
+Con una baseline precedente ne conserva il backup previsto.
+.TP
+.B \-\-offline
+Esegue il controllo AIDE insieme ai moduli locali applicabili.
+.PP
+Mantenere la stessa selezione
+.B \-\-conf-aide=PERCORSO
+per ogni fase. Prima di promuovere esaminare le differenze
+e verificare l'origine delle modifiche. Un nuovo database non dimostra
+che il filesystem iniziale fosse integro.
+.SH INVENTARIO
+.B sysguard-v2 \-\-list-aide-profiles
+elenca in sola lettura il profilo storico e i profili gestiti.
+.B \-\-verbose
+abilita i dettagli. Se l'accesso privato non è verificabile viene
+restituito il codice 10; ripetere con sudo quando autorizzati.
+.SH ESEMPI
+Dopo avere predisposto la directory e il file .conf del profilo:
+.nf
+sudo sysguard-v2 \-\-init \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
+sudo sysguard-v2 \-\-promote \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
+sudo sysguard-v2 \-\-update \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
+sudo sysguard-v2 \-\-compare \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
+.fi
+.PP
+Il primo promote è una scelta dell'operatore, dopo verifica dello stato
+iniziale; dopo update e compare promuovere soltanto se le differenze
+sono state esaminate e accettate.
+.SH VEDERE ANCHE
+.BR sysguard-v2 (1),
+.BR sysguard.conf (5),
+.BR sysguard-report (7),
+.BR aide (1),
+.BR aide.conf (5)

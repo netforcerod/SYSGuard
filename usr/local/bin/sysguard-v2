@@ -1,0 +1,2451 @@
+#!/usr/bin/env bash
+#
+# SYSGuard v2.4.1
+# Debian / Ubuntu - AIDE / rkhunter / debsecan / OVAL / Lynis
+#
+
+set -uo pipefail
+
+VERSION="2.4.1"
+
+# Console only. Disabled until main resolves the requested policy.
+COLOR_STDOUT=0
+COLOR_STDERR=0
+COLOR_ORANGE=93
+REPORT_CAPTURE=0
+REPORT_ONLINE=0
+REPORT_REQUESTED=0
+REPORT_DEST=""
+REPORT_FORMAT=txt
+REPORT_SNAPSHOT=""
+
+# ============================================================
+# CONFIGURAZIONE
+# ============================================================
+
+AIDE="/usr/bin/aide"
+AIDE_CONF="/usr/local/etc/sysguard/aide-sysguard-v2.conf"
+AIDE_DB="/var/lib/sysguard/aide/aide-custom-v2.db"
+AIDE_DB_OUT="/var/lib/sysguard/aide/aide-custom-v2.db.out"
+
+RKHUNTER="/usr/bin/rkhunter"
+DEBSECAN="/usr/bin/debsecan"
+OSCAP="/usr/bin/oscap"
+DB_RAW=""
+DB_REPORT=""
+DB_STATUS=""
+OVAL_DETAILS=""
+OVAL_REPORT=""
+OVAL_STATUS=""
+DEBSECAN_CLASSIFIER="/usr/local/lib/sysguard/debsecan-classifier.py"
+LYNIS="/usr/sbin/lynis"
+
+LYNIS_REPORT="/var/log/lynis-report.dat"
+LYNIS_VALIDATOR="/usr/local/lib/sysguard/lynis-validator.awk"
+AWK="/usr/bin/awk"
+LOG_FILE="/var/log/sysguard-v2.log"
+LOCK_DIR="/run/sysguard"
+LOCK_FILE="$LOCK_DIR/sysguard.lock"
+LOCK_FD=""
+FLOCK="/usr/bin/flock"
+
+ERRORS=0
+WARNINGS=0
+CONTROLS_OK=0
+SKIPPED=0
+FEED_WARNINGS=0
+ALLOW_DEBIAN_TIME_COMPAT=0
+AIDE_CONF_SELECTED=""
+RKHUNTER_CONF_SELECTED=""
+LYNIS_CONF_SELECTED=""
+AIDE_POLICY=optional
+RKHUNTER_POLICY=optional
+LYNIS_POLICY=optional
+
+TMP_FILES=()
+REPLY=""
+
+# ============================================================
+# FUNZIONI GENERALI
+# ============================================================
+
+timestamp() {
+    date '+%Y-%m-%d %H:%M:%S'
+}
+
+logging_fatal() {
+    if [[ "${REPORT_REQUESTED:-0}" == 1 ]]; then REPORT_SNAPSHOT=""; fi
+    if [[ "${COLOR_STDERR:-0}" == 1 ]]; then
+        printf '\033[31m[ERROR] Errore critico di logging: %s\033[0m\n' "$*" >&2
+    else
+        printf '[ERROR] Errore critico di logging: %s\n' "$*" >&2
+    fi
+    exit 1
+}
+
+log_only() {
+    local ts
+
+    ts="$(timestamp)" ||
+        logging_fatal "Timestamp non disponibile."
+
+    if ! printf '[%s] %s\n' "$ts" "$*" >> "$LOG_FILE"; then
+        logging_fatal "Scrittura messaggio fallita."
+    fi
+}
+
+log() {
+    local color=""
+    # Persist exactly the unformatted message; decorate only stdout.
+    log_only "$*"
+
+    if [[ "${COLOR_STDOUT:-0}" == 1 ]]; then
+        case "$*" in
+            "[OK] "*) color=32 ;;
+            "[WARNING] "*) color=93 ;;
+            "[RESERVE] "*|"[SKIP] "*) color="${COLOR_ORANGE:-93}" ;;
+            "[ERROR] "*) color=31 ;;
+
+        esac
+    fi
+
+    if [[ -n "$color" ]]; then
+        printf '\033[%sm%s\033[0m\n' "$color" "$*" ||
+            logging_fatal "Visualizzazione messaggio fallita."
+    else
+        printf '%s\n' "$*" ||
+            logging_fatal "Visualizzazione messaggio fallita."
+    fi
+}
+
+
+# Presentation-only headings: retain the legacy log bytes and order.
+title_console() {
+    if [[ "${COLOR_STDOUT:-0}" == 1 ]]; then
+        printf '\033[35m%s\033[0m\n' "$*" ||
+            logging_fatal "Visualizzazione messaggio fallita."
+    else
+        printf '%s\n' "$*" ||
+            logging_fatal "Visualizzazione messaggio fallita."
+    fi
+}
+
+banner_line() {
+    log_only "$*"
+    title_console "$*"
+}
+
+section_heading() {
+    local title="$1" legacy_border="${2:-1}"
+    local border="------------------------------------------------------------"
+    # OVAL and managed AIDE previously had no persisted border.
+    if [[ "$legacy_border" == 1 ]]; then log_only "[INFO] $border"; fi
+    title_console "$border"
+    log_only "[INFO] $title"
+    title_console "$title"
+    if [[ "$legacy_border" == 1 ]]; then log_only "[INFO] $border"; fi
+    title_console "$border"
+}
+
+log_append() {
+    if ! cat -- "$1" >> "$LOG_FILE"; then
+        logging_fatal "Registrazione output fallita."
+    fi
+}
+
+log_display() {
+    if ! tee -a -- "$LOG_FILE" < "$1"; then
+        logging_fatal "Visualizzazione o registrazione output fallita."
+    fi
+}
+
+run_logged() {
+    local output="$1"
+    shift
+
+    local -a status
+
+    if ! ( : > "$output" ); then
+        logging_fatal "Preparazione file temporaneo fallita."
+    fi
+
+    "$@" 2>&1 | tee -a -- "$LOG_FILE" "$output"
+    status=("${PIPESTATUS[@]}")
+
+    if (( status[1] != 0 )); then
+        logging_fatal "Pipeline di registrazione fallita."
+    fi
+
+    return "${status[0]}"
+}
+
+info() {
+    log "[INFO] $*"
+}
+
+ok() {
+    log "[OK] $*"
+}
+
+warn() {
+    log "[WARNING] $*"
+}
+
+# Semantic notice: callers maintain the existing dedicated counters.
+reserve() {
+    log "[RESERVE] $*"
+}
+
+error() {
+    log "[ERROR] $*"
+}
+
+result_ok() {
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_REASON="$*"; fi
+    ((CONTROLS_OK += 1))
+    ok "$*"
+}
+
+result_warning() {
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_REASON="$*"; fi
+    ((WARNINGS += 1))
+    warn "$*"
+}
+
+result_error() {
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_REASON="$*"; fi
+    ((ERRORS += 1))
+    error "$*"
+}
+
+result_skipped() {
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_REASON="$*"; fi
+    ((SKIPPED += 1))
+    log "[SKIP] $*"
+}
+
+new_temp() {
+    local f
+
+    REPLY=""
+
+    if ! f="$(mktemp 2>&1)"; then
+        log "[ERROR] Creazione file temporaneo fallita: $f"
+        return 1
+    fi
+
+    TMP_FILES+=("$f")
+    REPLY="$f"
+
+    return 0
+}
+
+acquire_lock() {
+    local metadata rc diagnostic
+
+    if [[ ! -x "$FLOCK" ]]; then
+        printf 'ERRORE: flock non disponibile.\n' >&2
+        return 1
+    fi
+
+    if [[ ! -e "$LOCK_DIR" && ! -L "$LOCK_DIR" ]]; then
+        if ! diagnostic="$(mkdir -m 700 -- "$LOCK_DIR" 2>&1)"; then
+            if [[ ! -d "$LOCK_DIR" || -L "$LOCK_DIR" ]]; then
+                printf 'ERRORE: creazione directory lock fallita: %s\n' "$diagnostic" >&2
+                return 1
+            fi
+        fi
+    fi
+
+    if [[ -L "$LOCK_DIR" || ! -d "$LOCK_DIR" ]] ||
+       ! metadata="$(stat -c '%u:%g:%a' -- "$LOCK_DIR" 2>&1)" ||
+       [[ "$metadata" != "0:0:700" ]]; then
+        printf 'ERRORE: directory lock SYSGuard non protetta.\n' >&2
+        return 1
+    fi
+
+    if [[ ! -e "$LOCK_FILE" && ! -L "$LOCK_FILE" ]]; then
+        # Una seconda istanza potrebbe avere appena creato il file.
+        (umask 077; set -o noclobber; : > "$LOCK_FILE") 2>/dev/null || :
+    fi
+
+    if [[ -L "$LOCK_FILE" || ! -f "$LOCK_FILE" ]] ||
+       ! metadata="$(stat -c '%u:%g:%h:%a' -- "$LOCK_FILE" 2>&1)" ||
+       [[ "$metadata" != "0:0:1:600" ]]; then
+        printf 'ERRORE: file lock SYSGuard non protetto.\n' >&2
+        return 1
+    fi
+
+    if ! exec {LOCK_FD}>>"$LOCK_FILE"; then
+        printf 'ERRORE: apertura file lock SYSGuard fallita.\n' >&2
+        LOCK_FD=""
+        return 1
+    fi
+
+    "$FLOCK" -n -E 75 "$LOCK_FD"
+    rc=$?
+
+    if (( rc != 0 )); then
+        exec {LOCK_FD}>&-
+        LOCK_FD=""
+
+        if (( rc == 75 )); then
+            printf 'ERRORE: un’altra istanza SYSGuard è già in esecuzione.\n' >&2
+        else
+            printf 'ERRORE: acquisizione lock SYSGuard fallita (codice %s).\n' "$rc" >&2
+        fi
+
+        return 1
+    fi
+
+    return 0
+}
+
+release_lock() {
+    local rc=0
+
+    if [[ -n "${LOCK_FD:-}" ]]; then
+        if ! "$FLOCK" -u "$LOCK_FD"; then
+            printf 'ERRORE: rilascio lock SYSGuard fallito.\n' >&2
+            rc=1
+        fi
+
+        if ! exec {LOCK_FD}>&-; then
+            printf 'ERRORE: chiusura descrittore lock SYSGuard fallita.\n' >&2
+            rc=1
+        fi
+
+        LOCK_FD=""
+    fi
+
+    return "$rc"
+}
+
+cleanup() {
+    local rc=$?
+    local f diagnostic message
+    local audit_rc="$rc" report_data="" report_ready=0 cleanup_state=OK lock_state=NOT_VERIFIED
+
+    trap - EXIT
+    # Retain only the validated private snapshot in memory; remove all temp files before publication.
+    if [[ "${REPORT_REQUESTED:-0}" == 1 && -n "${REPORT_SNAPSHOT:-}" ]]; then
+        if report_data="$(python_helper sysguard-report-publish-cli.py read-snapshot "$REPORT_SNAPSHOT")"; then
+            report_ready=1
+        fi
+    fi
+
+    for f in "${TMP_FILES[@]}"; do
+        if ! diagnostic="$(rm -f -- "$f" 2>&1)"; then
+            cleanup_state=ERROR
+            message="[ERROR] Pulizia file temporaneo fallita: $f - $diagnostic"
+
+            printf '%s\n' "$message" >&2
+
+            if ! printf '[%s] %s\n' "$(timestamp)" "$message" >> "$LOG_FILE"; then
+                printf '[ERROR] Impossibile registrare errore di pulizia nel log.\n' >&2
+            fi
+
+            if (( rc == 0 || rc == 10 )); then
+                rc=1
+            fi
+        fi
+    done
+
+    if [[ -n "${LOCK_FD:-}" ]]; then
+        if release_lock; then
+            lock_state=OK
+        else
+            lock_state=ERROR
+            if (( rc == 0 || rc == 10 )); then rc=1; fi
+        fi
+    fi
+
+    if [[ "${REPORT_REQUESTED:-0}" == 1 ]]; then
+        if [[ "$lock_state" == NOT_VERIFIED ]] && (( rc == 0 || rc == 10 )); then rc=1; fi
+        if (( report_ready == 1 )) && printf '%s' "$report_data" | python_helper sysguard-report-publish-cli.py publish "${REPORT_DEST:-}" "${REPORT_FORMAT:-txt}" "$audit_rc" "$rc" "$cleanup_state" "$lock_state"; then
+            :
+        else
+            printf '[ERROR] Report richiesto non pubblicato o esito di pubblicazione non confermato.\n' >&2
+            if (( rc == 0 || rc == 10 )); then rc=1; fi
+        fi
+    fi
+
+    exit "$rc"
+}
+
+require_root() {
+    if (( EUID != 0 )); then
+        printf 'Errore: eseguire SYSGuard con privilegi root.\n' >&2
+        exit 1
+    fi
+}
+
+
+
+init_log() {
+    local log_metadata
+
+    if [[ ! -d /var/log ]]; then
+        printf 'ERRORE: directory /var/log non disponibile.\n' >&2
+        exit 1
+    fi
+
+    if [[ -L "$LOG_FILE" ]]; then
+        printf 'ERRORE: il log è un collegamento simbolico: %s\n' "$LOG_FILE" >&2
+        exit 1
+    fi
+
+    if [[ ! -e "$LOG_FILE" ]]; then
+        if ! (umask 077; set -o noclobber; : > "$LOG_FILE"); then
+            printf 'ERRORE: impossibile creare il log: %s\n' "$LOG_FILE" >&2
+            exit 1
+        fi
+    fi
+
+    if [[ -L "$LOG_FILE" || ! -f "$LOG_FILE" ]]; then
+        printf 'ERRORE: il log non è un file regolare sicuro: %s\n' "$LOG_FILE" >&2
+        exit 1
+    fi
+
+    if ! log_metadata="$(stat -c '%u:%g:%h' -- "$LOG_FILE")"; then
+        printf 'ERRORE: impossibile verificare il file di log.\n' >&2
+        exit 1
+    fi
+
+    if [[ "$log_metadata" != "0:0:1" ]]; then
+        printf 'ERRORE: proprietario, gruppo o hard link del log non validi.\n' >&2
+        exit 1
+    fi
+
+    if ! chmod 600 -- "$LOG_FILE"; then
+        printf 'ERRORE: impossibile proteggere il file di log.\n' >&2
+        exit 1
+    fi
+
+    if ! ( : >> "$LOG_FILE" ); then
+        printf 'ERRORE: impossibile aprire il log in scrittura.\n' >&2
+        exit 1
+    fi
+
+    # Output a terminale e contemporaneamente su file.
+    # exec > >(tee -a "$LOG_FILE" | sed -u -E 's/^\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\] //') 2>&1
+
+    # Logging sincrono gestito dalle funzioni dedicate.
+    # Nessuna redirezione globale di stdout e stderr.
+
+    banner_line "============================================================"
+    banner_line "SYSGuard v${VERSION} - AVVIO"
+    banner_line "============================================================"
+
+    info "Log: $LOG_FILE"
+
+    if [[ -n "${http_proxy:-}${https_proxy:-}${ftp_proxy:-}${HTTP_PROXY:-}${HTTPS_PROXY:-}${FTP_PROXY:-}" ]]; then
+        info "Proxy presente nell'ambiente di esecuzione."
+    else
+        info "Proxy non configurato: connessione diretta."
+    fi
+}
+
+
+
+check_program() {
+    local path="$1"
+    local name="$2"
+
+    if [[ ! -x "$path" ]]; then
+        result_error "$name non disponibile o non eseguibile: $path"
+        return 1
+    fi
+
+    info "$name individuato: $path"
+    return 0
+}
+
+confirm() {
+    local answer=""
+
+    log_only "[PROMPT] $1 [s/N]"
+
+    printf '\n%s [s/N]: ' "$1" ||
+        logging_fatal "Visualizzazione prompt fallita."
+
+    if ! read -r answer; then
+        log_only "[RISPOSTA] RIFIUTATA (lettura fallita o EOF)"
+        return 1
+    fi
+
+    if [[ "$answer" =~ ^([sS]|[sS][iI])$ ]]; then
+        log_only "[RISPOSTA] CONFERMATA"
+        return 0
+    fi
+
+    log_only "[RISPOSTA] RIFIUTATA"
+    return 1
+}
+
+# ============================================================
+# AIDE - CONFIGURAZIONE
+# ============================================================
+
+aide_config_check() {
+    local output rc
+
+    info "Verifica configurazione AIDE..."
+    info "File: $AIDE_CONF"
+
+    if ! check_program "$AIDE" "AIDE"; then
+        return 1
+    fi
+
+    if [[ ! -r "$AIDE_CONF" ]]; then
+        result_error "Configurazione AIDE non leggibile."
+        return 1
+    fi
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo."
+        return 1
+    }
+
+    output="$REPLY"
+
+    run_logged "$output" "$AIDE" --config="$AIDE_CONF" --config-check
+
+    rc=$?
+
+    if (( rc == 0 )); then
+        if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_CONFIG_OK=1; fi
+        result_ok "Configurazione AIDE valida."
+        return 0
+    fi
+
+    result_error "Configurazione AIDE non valida (codice $rc)."
+    return 1
+}
+
+# ============================================================
+# AIDE - CONTROLLO INTEGRITA'
+# ============================================================
+
+aide_check() {
+    local output rc
+
+    section_heading "CONTROLLO INTEGRITA' AIDE"
+
+    if [[ ! -f "$AIDE_DB" ]]; then
+        result_error "Database AIDE non trovato: $AIDE_DB"
+        return 0
+    fi
+
+    info "Configurazione: $AIDE_CONF"
+    info "Database: $AIDE_DB"
+    info "Avvio scansione filesystem..."
+    info "L'analisi può richiedere alcuni minuti."
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo."
+        return 0
+    }
+
+    output="$REPLY"
+
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    run_logged "$output" "$AIDE" --config="$AIDE_CONF" --check
+
+    rc=$?
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
+
+    case "$rc" in
+        0)
+            result_ok "AIDE: nessuna differenza rilevata."
+            ;;
+        1)
+            result_warning "AIDE: rilevati file aggiunti."
+            ;;
+        2)
+            result_warning "AIDE: rilevati file rimossi."
+            ;;
+        3)
+            result_warning "AIDE: rilevati file aggiunti e rimossi."
+            ;;
+        4)
+            result_warning "AIDE: rilevate modifiche agli attributi."
+            ;;
+        5)
+            result_warning "AIDE: rilevati file aggiunti e modifiche."
+            ;;
+        6)
+            result_warning "AIDE: rilevati file rimossi e modifiche."
+            ;;
+        7)
+            result_warning "AIDE: rilevati file aggiunti, rimossi e modificati."
+            ;;
+        *)
+            result_error "AIDE: errore durante il controllo (codice $rc)."
+            ;;
+    esac
+}
+
+# ============================================================
+# AIDE - INIZIALIZZAZIONE
+# ============================================================
+
+aide_init() {
+    local output rc
+
+    section_heading "INIZIALIZZAZIONE DATABASE AIDE"
+
+    if [[ -e "$AIDE_DB" ]]; then
+        result_error "Il database di riferimento esiste già."
+        info "Database: $AIDE_DB"
+        return 0
+    fi
+
+    if [[ -e "$AIDE_DB_OUT" ]]; then
+        result_error "Esiste già un database candidato: $AIDE_DB_OUT"
+        return 0
+    fi
+
+    aide_config_check || return 0
+
+    info "Avvio inizializzazione AIDE..."
+    info "Attendere il completamento della scansione."
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo."
+        return 0
+    }
+
+    output="$REPLY"
+
+    run_logged "$output" "$AIDE" --config="$AIDE_CONF" --init
+    rc=$?
+
+    if (( rc == 0 )) && [[ -f "$AIDE_DB_OUT" ]]; then
+        result_ok "Database candidato inizializzato: $AIDE_DB_OUT"
+        info "La baseline non è stata promossa automaticamente."
+        info "Utilizzare --promote dopo aver verificato il candidato."
+    else
+        result_error "Inizializzazione AIDE fallita (codice $rc)."
+    fi
+}
+
+# ============================================================
+# AIDE - AGGIORNAMENTO
+# ============================================================
+
+aide_update() {
+    local output rc
+
+    section_heading "AGGIORNAMENTO DATABASE AIDE"
+
+    if [[ ! -f "$AIDE_DB" ]]; then
+        result_error "Database di riferimento assente: $AIDE_DB"
+        return 0
+    fi
+
+    if [[ -e "$AIDE_DB_OUT" ]]; then
+        result_error "Esiste già un database candidato: $AIDE_DB_OUT"
+        info "Il candidato esistente deve essere esaminato."
+        return 0
+    fi
+
+    aide_config_check || return 0
+
+    info "Avvio aggiornamento AIDE..."
+    info "La baseline originale resterà invariata."
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo."
+        return 0
+    }
+
+    output="$REPLY"
+
+    run_logged "$output" "$AIDE" --config="$AIDE_CONF" --update
+    rc=$?
+
+    if (( rc == 0 )) && [[ -f "$AIDE_DB_OUT" ]]; then
+        result_ok "Database candidato generato: $AIDE_DB_OUT"
+        info "La baseline originale non è stata modificata."
+    elif (( rc >= 1 && rc <= 7 )) && [[ -f "$AIDE_DB_OUT" ]]; then
+        result_warning "Database candidato generato con differenze (codice AIDE $rc): $AIDE_DB_OUT"
+        info "La baseline originale non è stata modificata."
+        info "Verificare il candidato con --compare prima della promozione."
+    else
+        result_error "Aggiornamento AIDE fallito (codice $rc)."
+    fi
+}
+
+# ============================================================
+# AIDE - CONFRONTO
+# ============================================================
+
+aide_compare_raw() {
+    local compare_conf output rc
+
+    if [[ ! -f "$AIDE_DB" || ! -f "$AIDE_DB_OUT" ]]; then
+        error "Confronto impossibile: database di riferimento o candidato assente."
+        return 20
+    fi
+
+    new_temp || return 20
+    compare_conf="$REPLY"
+
+    new_temp || return 20
+    output="$REPLY"
+
+    info "Preparazione configurazione temporanea per il confronto..."
+
+    sed \
+        -e "s|^database_in=.*|database_in=file:$AIDE_DB|" \
+        -e "s|^database_out=.*|database_out=file:$AIDE_DB_OUT|" \
+        -e "s|^database_new=.*|database_new=file:$AIDE_DB_OUT|" \
+        "$AIDE_CONF" > "$compare_conf" 2> "$output"
+
+    rc=$?
+
+    if [[ -s "$output" ]]; then
+        log_display "$output"
+    fi
+
+    if (( rc != 0 )); then
+        error "Impossibile generare configurazione temporanea (codice $rc)."
+        return 20
+    fi
+
+    info "Verifica configurazione temporanea..."
+
+    run_logged "$output" "$AIDE" --config="$compare_conf" --config-check
+    rc=$?
+
+    if (( rc != 0 )); then
+        error "Configurazione temporanea non valida (codice $rc)."
+        return 20
+    fi
+
+    info "Confronto database originale e candidato..."
+
+    run_logged "$output" "$AIDE" --config="$compare_conf" --compare
+    rc=$?
+
+    return "$rc"
+}
+
+aide_compare() {
+    local rc
+
+    section_heading "CONFRONTO DATABASE AIDE"
+
+    aide_compare_raw
+    rc=$?
+
+    case "$rc" in
+        0)
+            result_ok "I database AIDE non presentano differenze."
+            ;;
+        1|2|3|4|5|6|7)
+            result_warning "Il confronto è terminato: sono state rilevate differenze."
+            info "Esaminare il dettaglio del confronto riportato sopra."
+            ;;
+        *)
+            result_error "Confronto AIDE fallito (codice $rc)."
+            ;;
+    esac
+}
+
+# ============================================================
+# AIDE - PROMOZIONE
+# ============================================================
+
+aide_promote() {
+    local backup output rc directory file metadata
+
+    section_heading "PROMOZIONE DATABASE AIDE"
+
+    directory="${AIDE_DB%/*}"
+
+    if [[ "${AIDE_DB_OUT%/*}" != "$directory" ||
+          "$AIDE_DB_OUT" == "$AIDE_DB" ||
+          -L "$directory" || ! -d "$directory" ]]; then
+        result_error "Directory dei database AIDE non valida."
+        return 0
+    fi
+
+    if ! metadata="$(stat -c '%u:%g:%a' -- "$directory" 2>&1)" ||
+       [[ "$metadata" != "0:0:700" ]]; then
+        result_error "Directory dei database AIDE non protetta."
+        log_only "[DIAGNOSTICA] stat directory: $metadata"
+        return 0
+    fi
+
+    if [[ ! -e "$AIDE_DB_OUT" && ! -L "$AIDE_DB_OUT" ]]; then
+        result_error "Database candidato non trovato: $AIDE_DB_OUT"
+        return 0
+    fi
+
+    for file in "$AIDE_DB_OUT" "$AIDE_DB"; do
+        if [[ "$file" == "$AIDE_DB" && ! -e "$file" && ! -L "$file" ]]; then
+            continue
+        fi
+
+        if [[ -L "$file" || ! -f "$file" ]]; then
+            result_error "Database AIDE non regolare o collegamento simbolico: $file"
+            return 0
+        fi
+
+        if ! metadata="$(stat -c '%u:%g:%h' -- "$file" 2>&1)" ||
+           [[ "$metadata" != "0:0:1" ]]; then
+            result_error "Proprietario, gruppo o hard link del database AIDE non validi: $file"
+            log_only "[DIAGNOSTICA] stat database: $metadata"
+            return 0
+        fi
+    done
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo per la promozione."
+        return 0
+    }
+
+    output="$REPLY"
+
+    if [[ -f "$AIDE_DB" ]]; then
+
+        info "Verifica preliminare dei database..."
+
+        aide_compare_raw
+        rc=$?
+
+        case "$rc" in
+            0)
+                ok "Confronto completato: nessuna differenza."
+                ;;
+            1|2|3|4|5|6|7)
+                warn "Confronto completato: sono presenti differenze."
+                info "Esaminare attentamente il report AIDE prima della promozione."
+
+                if ! confirm "Confermi di aver esaminato le differenze e vuoi procedere?"; then
+                    info "Promozione annullata."
+                    return 0
+                fi
+                ;;
+            *)
+                result_error "Confronto non riuscito (codice $rc). Promozione annullata."
+                return 0
+                ;;
+        esac
+
+    else
+        warn "Non esiste ancora una baseline AIDE."
+        info "Si tratta della prima promozione del database."
+    fi
+
+    if ! confirm "Confermi la promozione del database candidato?"; then
+        info "Promozione annullata dall'utente."
+        return 0
+    fi
+
+    if [[ -f "$AIDE_DB" ]]; then
+        backup="${AIDE_DB}.bak-$(date '+%Y-%m-%d_%H-%M-%S')-$$"
+
+        if [[ -e "$backup" || -L "$backup" ]]; then
+            result_error "Percorso backup della baseline già esistente."
+            return 0
+        fi
+
+        info "Creazione backup della baseline attuale..."
+
+        if ! run_logged "$output" cp -a -- "$AIDE_DB" "$backup"; then
+            result_error "Impossibile creare il backup."
+            return 0
+        fi
+
+        ok "Backup creato: $backup"
+    fi
+
+    info "Protezione del database candidato prima della promozione..."
+
+    if ! run_logged "$output" chown root:root "$AIDE_DB_OUT" ||
+       ! run_logged "$output" chmod 600 "$AIDE_DB_OUT"; then
+        result_error "Impossibile proteggere il candidato. Promozione annullata."
+        return 0
+    fi
+
+    if [[ -L "$AIDE_DB_OUT" || ! -f "$AIDE_DB_OUT" ]] ||
+       ! metadata="$(stat -c '%u:%g:%h:%a' -- "$AIDE_DB_OUT" 2>&1)" ||
+       [[ "$metadata" != "0:0:1:600" ]]; then
+        result_error "Protezione del candidato non confermata. Promozione annullata."
+        return 0
+    fi
+
+    if ! run_logged "$output" mv -T -- "$AIDE_DB_OUT" "$AIDE_DB"; then
+        result_error "Impossibile promuovere il database candidato."
+        return 0
+    fi
+
+    result_ok "Nuova baseline AIDE promossa."
+    info "Database attivo: $AIDE_DB"
+}
+
+# ============================================================
+# RKHUNTER - CONTROLLO
+# ============================================================
+
+# Called only by the future operational dispatcher; A4a CLI remains read-only.
+rkhunter_config_metadata() {
+    local script_path helper
+    script_path="$(/usr/bin/readlink -f -- "${BASH_SOURCE[0]}")" || return 1
+    helper="${script_path%/*}/../lib/sysguard/sysguard-rkhunter-config.py"
+    /usr/bin/python3 -I "$helper" "$1"
+}
+
+rkhunter_prepare_config() {
+    RKHUNTER_CONFIG_ARGS=()
+    if [[ -z "${RKHUNTER_CONF_SELECTED:-}" ]]; then
+        return 0
+    fi
+    if ! rkhunter_config_metadata "$RKHUNTER_CONF_SELECTED" >/dev/null 2>&1; then
+        result_error "rkhunter: metadati configurazioni esplicite non validi."
+        return 1
+    fi
+    RKHUNTER_CONFIG_ARGS=(--configfile "$RKHUNTER_CONF_SELECTED")
+    if ! LC_ALL=C "$RKHUNTER" --config-check --nolog "${RKHUNTER_CONFIG_ARGS[@]}" >/dev/null 2>&1; then
+        result_error "rkhunter: configurazione esplicita rifiutata dal motore."
+        return 1
+    fi
+    info "Configurazione rkhunter esplicita: $RKHUNTER_CONF_SELECTED"
+    return 0
+}
+
+rkhunter_check() {
+    local output scan_log rc warning_count grep_rc log_count diagnostic
+    local -a RKHUNTER_CONFIG_ARGS=()
+
+    section_heading "CONTROLLO ROOTKIT CON RKHUNTER"
+
+    if ! check_program "$RKHUNTER" "rkhunter"; then
+        return 0
+    fi
+
+    if [[ -n "${RKHUNTER_CONF_SELECTED:-}" ]]; then
+        rkhunter_prepare_config || return 0
+    fi
+
+    info "Avvio scansione rkhunter..."
+    info "Opzioni: --check --sk --rwo --nocolors --lang en --appendlog --logfile (temporaneo)"
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo."
+        return 0
+    }
+    output="$REPLY"
+
+    new_temp || {
+        result_error "Impossibile creare log temporaneo rkhunter."
+        return 0
+    }
+    scan_log="$REPLY"
+
+    # File nuovo, vuoto e tracciato dal cleanup di SYSGuard.
+    # --appendlog impedisce la rotazione del file appena creato.
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    LC_ALL=C "$RKHUNTER" --check --sk --rwo --nocolors --lang en \
+        --appendlog --logfile "$scan_log" "${RKHUNTER_CONFIG_ARGS[@]}" > "$output" 2>&1
+    rc=$?
+
+    log_append "$output"
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
+    log_only "[DIAGNOSTICA] Codice uscita rkhunter: $rc"
+    log_only "[DIAGNOSTICA] Log completo rkhunter (singola scansione):"
+    if [[ -f "$scan_log" && ! -L "$scan_log" ]]; then
+        log_append "$scan_log"
+    else
+        result_error "Log temporaneo rkhunter assente o non regolare."
+        return 0
+    fi
+
+    if (( rc != 0 && rc != 1 )); then
+        result_error "rkhunter terminato con codice $rc."
+        info "Dettagli disponibili nel log: $LOG_FILE"
+        return 0
+    fi
+
+    warning_count="$(LC_ALL=C grep -Eci '^[[:space:]]*warning:' "$output" 2>&1)"
+    grep_rc=$?
+
+    case "$grep_rc" in
+        0|1)
+            if [[ ! "$warning_count" =~ ^(0|[1-9][0-9]*)$ ]]; then
+                result_error "Contatore warning rkhunter non valido."
+                info "Dettagli disponibili nel log: $LOG_FILE"
+                return 0
+            fi
+            ;;
+        *)
+            result_error "Analisi output rkhunter fallita (codice $grep_rc)."
+            log_only "[DIAGNOSTICA] $warning_count"
+            return 0
+            ;;
+    esac
+
+    # Il solo codice 1 non distingue avvisi da errori. Richiedere
+    # marcatori coerenti e ordinati del log della singola esecuzione.
+    # I messaggi esplicitamente fatali o di errore non sono degradati.
+    # Un Error from ... indentato all'interno di un warning non equivale
+    # automaticamente a un arresto del motore; resta visibile nel log.
+    log_count="$(LC_ALL=C /usr/bin/awk '
+        {
+            line=$0
+            sub(/^\[[0-9][0-9]:[0-9][0-9]:[0-9][0-9]\][[:space:]]*/, "", line)
+            sub(/^[[:space:]]+/, "", line)
+            sub(/[[:space:]]+$/, "", line)
+            low=tolower(line)
+            if (low ~ /^(fatal|error)(:|[[:space:]]+error:)/) bad=1
+            if (low ~ /^warning:/) warnings++
+            if (line == "System checks summary") {
+                if (state != 0) bad=1
+                state=1
+            } else if (line ~ /^The system checks took: .+/) {
+                if (state != 1) bad=1
+                state=2
+            } else if (line ~ /^Info: End date is .+/) {
+                if (state != 2) bad=1
+                state=3
+            } else if (state == 3 && line != "") bad=1
+        }
+        END {
+            if (bad || state != 3) exit 1
+            print warnings+0
+        }
+    ' "$scan_log" 2>&1)"
+    if [[ $? -ne 0 || ! "$log_count" =~ ^(0|[1-9][0-9]*)$ ]]; then
+        diagnostic="$log_count"
+        result_error "rkhunter: log incompleto, incoerente o con errori espliciti (codice $rc)."
+        log_only "[DIAGNOSTICA] $diagnostic"
+        return 0
+    fi
+
+    # Un disaccordo fra console --rwo e log non e una prova sufficiente
+    # per classificare un codice ambiguo come semplice warning.
+    if [[ "$warning_count" != "$log_count" ]]; then
+        result_error "rkhunter: conteggi warning console/log discordanti."
+        return 0
+    fi
+
+    if ! LC_ALL=C /usr/bin/awk -v code="$rc" '
+        {
+            low=tolower($0)
+            if (low ~ /^[[:space:]]*(fatal|error):/) bad=1
+            if (code == 1 && $0 !~ /^[[:space:]]*$/ &&
+                low !~ /^[[:space:]]*warning:/ &&
+                $0 !~ /^[[:space:]]+/) bad=1
+        }
+        END { if (bad) exit 1 }
+    ' "$output"; then
+        result_error "rkhunter: diagnostica di errore o output non riconosciuto (codice $rc)."
+        return 0
+    fi
+
+    if (( rc == 1 && warning_count == 0 )); then
+        result_error "rkhunter terminato con codice 1 senza warning verificabili."
+        return 0
+    fi
+
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_METRICS=("warning_messages" "$warning_count"); fi
+    if (( warning_count > 0 )); then
+        result_warning "rkhunter: rilevati $warning_count messaggi di warning; scansione completata (codice $rc)."
+        info "Dettagli disponibili nel log: $LOG_FILE"
+    else
+        result_ok "rkhunter: nessun warning rilevato."
+    fi
+}
+
+
+# ============================================================
+# RKHUNTER - AGGIORNAMENTO PROPRIETA'
+# ============================================================
+
+rkhunter_propupd() {
+    local output rc
+    local -a RKHUNTER_CONFIG_ARGS=()
+
+    section_heading "AGGIORNAMENTO PROPRIETA' RKHUNTER"
+
+    if ! check_program "$RKHUNTER" "rkhunter"; then
+        return 0
+    fi
+
+    if [[ -n "${RKHUNTER_CONF_SELECTED:-}" ]]; then
+        rkhunter_prepare_config || return 0
+    fi
+
+    warn "L'operazione aggiorna il database delle proprietà di rkhunter."
+
+    if ! confirm "Confermi l'esecuzione di rkhunter --propupd?"; then
+        info "Operazione annullata."
+        return 0
+    fi
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo."
+        return 0
+    }
+
+    output="$REPLY"
+
+    info "Avvio aggiornamento proprietà..."
+
+    if [[ -n "${RKHUNTER_CONF_SELECTED:-}" ]]; then
+        rkhunter_prepare_config || return 0
+    fi
+    run_logged "$output" "$RKHUNTER" --propupd "${RKHUNTER_CONFIG_ARGS[@]}"
+    rc=$?
+
+    if (( rc == 0 )); then
+        result_ok "Database proprietà rkhunter aggiornato."
+    else
+        result_error "Aggiornamento proprietà rkhunter fallito (codice $rc)."
+    fi
+}
+
+# ============================================================
+# DEBSECAN - VULNERABILITA'
+# ============================================================
+
+
+debsecan_check() {
+    local output analysis_output ignore_output append_output
+    local rc analysis_rc suite
+    local expected_ignored actual_ignored
+
+    DB_RAW=""
+    DB_REPORT=""
+    DB_STATUS=""
+
+    section_heading "CONTROLLO VULNERABILITA' CON DEBSECAN"
+
+    if ! check_program "$DEBSECAN" "debsecan"; then
+        return 0
+    fi
+
+    if ! check_program "$DEBSECAN_CLASSIFIER" "Classificatore debsecan"; then
+        return 0
+    fi
+
+    if [[ ! -r /etc/os-release ]]; then
+        result_error "Impossibile leggere /etc/os-release."
+        return 0
+    fi
+
+    if ! suite="$(
+        {
+            unset VERSION_CODENAME
+            . /etc/os-release || exit 1
+            printf '%s' "${VERSION_CODENAME:-}"
+        } 2>&1
+    )"; then
+        result_error "Impossibile identificare la suite Debian."
+        log_only "[DIAGNOSTICA] $suite"
+        return 0
+    fi
+
+    if [[ ! "$suite" =~ ^[a-z][a-z0-9-]*$ ]]; then
+        result_error "Suite Debian assente o non valida."
+        log_only "[DIAGNOSTICA] Suite rilevata: $suite"
+        return 0
+    fi
+
+    info "Suite Debian rilevata: $suite"
+    info "Modalità: --only-fixed"
+    info "Consultazione Debian Security Tracker..."
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo debsecan."
+        return 0
+    }
+
+    output="$REPLY"
+
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    "$DEBSECAN" --suite "$suite" --only-fixed > "$output" 2>&1
+    rc=$?
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
+
+    log_append "$output"
+
+    if (( rc != 0 )); then
+        result_error "debsecan: errore durante la scansione (codice $rc)."
+        info "Verificare connettività, proxy e Debian Security Tracker."
+        info "Dettagli disponibili nel log: $LOG_FILE"
+        return 0
+    fi
+
+    info "Analisi delle segnalazioni e applicazione SYSGuard Whitelist..."
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo per l'analisi."
+        return 0
+    }
+
+    analysis_output="$REPLY"
+    new_temp || {
+        result_error "Impossibile creare file temporaneo IGNORE."
+        return 0
+    }
+
+    ignore_output="$REPLY"
+
+    "$DEBSECAN_CLASSIFIER" \
+        --analyze "$suite" "$output" \
+        --ignore-output "$ignore_output" \
+        > "$analysis_output" 2>&1
+
+    analysis_rc=$?
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$analysis_rc"; fi
+
+    log_display "$analysis_output"
+
+    if (( analysis_rc == 0 || analysis_rc == 10 )); then
+
+        if [[ ! -f "$ignore_output" || ! -r "$ignore_output" ]]; then
+            result_error "File dettagli IGNORE non disponibile."
+            return 0
+        fi
+
+        if ! expected_ignored="$(awk '
+            /^[[:space:]]*IGNORE:[[:space:]]+[0-9]+[[:space:]]*$/ {
+                count++
+                value=$2
+            }
+            END {
+                if (count != 1)
+                    exit 1
+                print value
+            }
+        ' "$analysis_output" 2>&1)"; then
+            result_error "Contatore IGNORE assente o non valido."
+            log_only "[DIAGNOSTICA] awk: $expected_ignored"
+            return 0
+        fi
+
+        if [[ ! "$expected_ignored" =~ ^[0-9]+$ ]]; then
+            result_error "Contatore IGNORE non numerico."
+            log_only "[DIAGNOSTICA] awk: $expected_ignored"
+            return 0
+        fi
+
+        if ! actual_ignored="$(awk '
+            /^\[WHITELIST-IGNORE\]$/ {
+                count++
+            }
+            END {
+                print count+0
+            }
+        ' "$ignore_output" 2>&1)"; then
+            result_error "Impossibile verificare i dettagli IGNORE."
+            log_only "[DIAGNOSTICA] awk: $actual_ignored"
+            return 0
+        fi
+
+        if [[ ! "$actual_ignored" =~ ^[0-9]+$ ]]; then
+            result_error "Contatore dettagli IGNORE non numerico."
+            log_only "[DIAGNOSTICA] awk: $actual_ignored"
+            return 0
+        fi
+
+        if [[ "$expected_ignored" != "$actual_ignored" ]]; then
+            result_error "Incoerenza dettagli IGNORE: attesi $expected_ignored, ricevuti $actual_ignored."
+            return 0
+        fi
+
+        if [[ "$expected_ignored" == "0" && -s "$ignore_output" ]]; then
+            result_error "File dettagli IGNORE non vuoto con contatore zero."
+            return 0
+        fi
+
+        if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then
+            report_online_metrics debsecan "$analysis_output"
+        fi
+        if [[ -s "$ignore_output" ]]; then
+
+            # Never truncate the validated classifier snapshot needed by the correlator.
+            new_temp || { result_error "File temporaneo registrazione IGNORE non disponibile."; return 0; }
+            append_output="$REPLY"
+            if ! run_logged "$append_output" \
+                /usr/bin/python3 - "$ignore_output" "$LOG_FILE" <<'PY'
+import os
+import sys
+import shutil
+
+source = sys.argv[1]
+destination = sys.argv[2]
+
+with open(source, "rb") as src:
+    with open(destination, "ab") as dst:
+        shutil.copyfileobj(src, dst)
+        dst.flush()
+        os.fsync(dst.fileno())
+PY
+            then
+                result_error "Impossibile registrare i dettagli IGNORE nel log."
+                return 0
+            fi
+
+            info "Dettagli IGNORE registrati nel log."
+
+        fi
+
+    fi
+
+    # Risultati validati della stessa esecuzione.
+    if (( analysis_rc == 0 || analysis_rc == 10 )); then
+        DB_RAW="$output"
+        DB_REPORT="$analysis_output"
+        DB_STATUS="$analysis_rc"
+    fi
+
+    case "$analysis_rc" in
+        0)
+            result_ok "debsecan: nessuna segnalazione operativa rilevata."
+            ;;
+
+        10)
+            result_warning "debsecan: presenti segnalazioni da verificare."
+            ;;
+
+        *)
+            result_error "debsecan: errore del classificatore (codice $analysis_rc)."
+            ;;
+    esac
+
+    info "Dettagli disponibili nel log: $LOG_FILE"
+
+    return 0
+}
+
+
+# ============================================================
+# LYNIS - AUDIT
+# ============================================================
+
+# A4b laboratory: the operational dispatcher is still disabled.
+lynis_config_metadata() {
+    local script_path helper
+    script_path="$(/usr/bin/readlink -f -- "${BASH_SOURCE[0]}")" || return 1
+    helper="${script_path%/*}/../lib/sysguard/sysguard-lynis-config.py"
+    /usr/bin/python3 -I "$helper" "$1"
+}
+
+lynis_new_private_file() {
+    local metadata file
+    [[ -d "$LOCK_DIR" && ! -L "$LOCK_DIR" ]] || return 1
+    metadata="$(stat -c '%u:%a' -- "$LOCK_DIR")" || return 1
+    [[ "$metadata" == "$EUID:700" ]] || return 1
+    file="$(mktemp -- "$LOCK_DIR/lynis.XXXXXXXX")" || return 1
+    TMP_FILES+=("$file")
+    REPLY="$file"
+}
+
+lynis_private_file_ok() {
+    local metadata mode
+    [[ -f "$1" && ! -L "$1" && -s "$1" ]] || return 1
+    metadata="$(stat -c '%u:%h:%a' -- "$1")" || return 1
+    [[ "$metadata" =~ ^${EUID}:1:([0-7]{3,4})$ ]] || return 1
+    mode="${BASH_REMATCH[1]}"
+    (( (8#$mode & 0022) == 0 ))
+}
+
+lynis_check() {
+    local output analysis_output
+    local before after rc analysis_rc diagnostic
+    local warning_count
+    local report_existed=0
+    local before_valid=0
+    local LYNIS_REPORT="$LYNIS_REPORT"
+    local private_log=""
+    local explicit_profile=0
+    local -a lynis_args=()
+
+    section_heading "AUDIT DI SICUREZZA CON LYNIS"
+
+    if ! check_program "$LYNIS" "Lynis"; then
+        return 0
+    fi
+
+    if ! check_program "$AWK" "AWK"; then
+        return 0
+    fi
+
+    if [[ ! -f "$LYNIS_VALIDATOR" ||
+          ! -r "$LYNIS_VALIDATOR" ]]; then
+        result_error "Validatore Lynis non disponibile."
+        return 0
+    fi
+
+    if [[ -n "${LYNIS_CONF_SELECTED:-}" ]]; then
+        explicit_profile=1
+        if ! lynis_config_metadata "$LYNIS_CONF_SELECTED" >/dev/null 2>&1; then
+            result_error "Lynis: metadati profilo esplicito non validi."
+            return 0
+        fi
+        if ! lynis_new_private_file; then
+            result_error "Lynis: impossibile preparare report privato."
+            return 0
+        fi
+        LYNIS_REPORT="$REPLY"
+        if ! lynis_new_private_file; then
+            result_error "Lynis: impossibile preparare log privato."
+            return 0
+        fi
+        private_log="$REPLY"
+        lynis_args=(--profile "$LYNIS_CONF_SELECTED" --report-file "$LYNIS_REPORT" --log-file "$private_log")
+        info "Profilo Lynis esplicito: $LYNIS_CONF_SELECTED"
+    fi
+
+    before=""
+
+    if [[ -f "$LYNIS_REPORT" ]]; then
+        report_existed=1
+
+        if before="$(stat -c '%d:%i:%s:%y:%z' -- "$LYNIS_REPORT" 2>&1)" &&
+           [[ -n "$before" ]]; then
+            before_valid=1
+        else
+            diagnostic="$before"
+            before=""
+            info "Impossibile acquisire i metadati iniziali del report."
+            log_only "[DIAGNOSTICA] stat iniziale: $diagnostic"
+        fi
+    fi
+
+    if (( explicit_profile && ! before_valid )); then
+        result_error "Lynis: metadati iniziali report isolato non verificabili."
+        return 0
+    fi
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo Lynis."
+        return 0
+    }
+
+    output="$REPLY"
+
+    new_temp || {
+        result_error "Impossibile creare file temporaneo per la validazione Lynis."
+        return 0
+    }
+
+    analysis_output="$REPLY"
+
+    info "Avvio audit del sistema..."
+    info "Modalita': audit system --quick --no-colors"
+
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    "$LYNIS" audit system --quick --no-colors "${lynis_args[@]}" > "$output" 2>&1
+    rc=$?
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
+
+    # Native Lynis can emit cursor movement even with --no-colors.
+    # Reuse the validator temporary file; append only after successful filtering.
+    if ! python_helper sysguard-lynis-log-normalize.py < "$output" > "$analysis_output"; then
+        log_only "[DIAGNOSTICA] Codice uscita Lynis: $rc"
+        logging_fatal "Normalizzazione output Lynis fallita."
+    fi
+    log_append "$analysis_output"
+    log_only "[DIAGNOSTICA] Codice uscita Lynis: $rc"
+
+    if (( rc != 0 && rc != 78 )); then
+        result_error "Lynis terminato con codice $rc."
+        info "Dettagli disponibili nel log: $LOG_FILE"
+        return 0
+    fi
+
+    if (( explicit_profile )); then
+        if ! lynis_private_file_ok "$LYNIS_REPORT" || ! lynis_private_file_ok "$private_log"; then
+            result_error "Lynis: report o log isolato assente, vuoto o non protetto."
+            return 0
+        fi
+        # The per-scan native log must show the exact selected profile.
+        if ! LC_ALL=C /usr/bin/awk -v marker="Reading profile/configuration $LYNIS_CONF_SELECTED" '
+            { if (length($0) >= length(marker) &&
+                  substr($0,length($0)-length(marker)+1) == marker) found=1 }
+            END { exit !found }
+        ' "$private_log"; then
+            result_error "Lynis: caricamento del profilo esplicito non attestato dal log."
+            return 0
+        fi
+        info "Lynis: profilo esplicito attestato nel log della scansione."
+    fi
+
+    if [[ ! -f "$LYNIS_REPORT" ]]; then
+        result_warning "Report Lynis non trovato: $LYNIS_REPORT"
+        info "Dettagli disponibili nel log: $LOG_FILE"
+        return 0
+    fi
+
+    if ! after="$(stat -c '%d:%i:%s:%y:%z' -- "$LYNIS_REPORT" 2>&1)" ||
+       [[ -z "$after" ]]; then
+        result_warning "Impossibile acquisire i metadati finali del report."
+        log_only "[DIAGNOSTICA] stat finale: $after"
+        info "Dettagli disponibili nel log: $LOG_FILE"
+        return 0
+    fi
+
+    if (( report_existed == 0 )); then
+        info "Report creato: $LYNIS_REPORT"
+
+    elif (( before_valid == 0 )); then
+        result_warning "Impossibile verificare l'aggiornamento del report."
+        info "Dettagli disponibili nel log: $LOG_FILE"
+        return 0
+
+    elif [[ "$after" == "$before" ]]; then
+        result_warning "I metadati del report Lynis risultano invariati."
+        info "Dettagli disponibili nel log: $LOG_FILE"
+        return 0
+
+    else
+        info "Report aggiornato: $LYNIS_REPORT"
+    fi
+
+    info "Validazione strutturale del report..."
+
+    LC_ALL=C "$AWK" \
+        -f "$LYNIS_VALIDATOR" \
+        "$LYNIS_REPORT" > "$analysis_output" 2>&1
+    analysis_rc=$?
+
+    log_append "$analysis_output"
+    log_only "[DIAGNOSTICA] Codice uscita validatore: $analysis_rc"
+
+    case "$analysis_rc" in
+        0)
+            ;;
+        10)
+            result_warning "Report Lynis strutturalmente non valido."
+            info "Dettagli disponibili nel log: $LOG_FILE"
+            return 0
+            ;;
+        *)
+            result_error "Errore operativo del validatore Lynis (codice $analysis_rc)."
+            info "Dettagli disponibili nel log: $LOG_FILE"
+            return 0
+            ;;
+    esac
+
+    if ! warning_count="$(LC_ALL=C "$AWK" '
+        /^[[:space:]]*Warning[[:space:]]*:/ {
+            count++
+
+            if ($0 !~ /^Warning: (0|[1-9][0-9]*)$/) {
+                invalid=1
+            } else {
+                value=$2
+            }
+        }
+        END {
+            if (count != 1 || invalid)
+                exit 1
+            print value
+        }
+    ' "$analysis_output" 2>&1)"; then
+        result_error "Contatore warning Lynis assente o non valido."
+        log_only "[DIAGNOSTICA] awk: $warning_count"
+        return 0
+    fi
+
+    if [[ ! "$warning_count" =~ ^[0-9]+$ ]]; then
+        result_error "Contatore warning Lynis non numerico."
+        log_only "[DIAGNOSTICA] awk: $warning_count"
+        return 0
+    fi
+
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then
+        REPORT_METRICS=("warnings" "$warning_count")
+        while IFS= read -r diagnostic; do
+            case "$diagnostic" in
+                "Hardening index: "*) REPORT_METRICS+=(hardening_index "${diagnostic#Hardening index: }"); REPORT_METRICS[-1]="${REPORT_METRICS[-1]%/100}" ;;
+                "Test eseguiti: "*) REPORT_METRICS+=(tests_executed "${diagnostic#Test eseguiti: }") ;;
+                "Test saltati: "*) REPORT_METRICS+=(tests_skipped "${diagnostic#Test saltati: }") ;;
+                "Suggerimenti: "*) REPORT_METRICS+=(suggestions "${diagnostic#Suggerimenti: }") ;;
+            esac
+        done < "$analysis_output"
+    fi
+
+    info "Riepilogo audit Lynis:"
+
+    while IFS= read -r diagnostic; do
+        if [[ "$diagnostic" == "[OK] Struttura report valida." ]]; then
+            info "Struttura report valida."
+        else
+            info "$diagnostic"
+        fi
+    done < "$analysis_output"
+
+    if (( rc == 78 )); then
+        result_warning "Lynis completato con codice 78: verificare warning o configurazione."
+
+    elif [[ "$warning_count" != "0" ]]; then
+        result_warning "Lynis: rilevati $warning_count warning."
+
+    else
+        result_ok "Lynis completato senza warning."
+    fi
+
+    info "Dettagli disponibili nel log: $LOG_FILE"
+    return 0
+}
+
+# ============================================================
+# RIEPILOGO
+# ============================================================
+
+module_unavailable() {
+    local policy="$1"
+    shift
+    if [[ "$policy" == optional ]]; then
+        result_skipped "$*"
+    else
+        result_error "$*"
+    fi
+}
+
+module_dispatch() {
+    local policy="$1" name="$2" variable="$3"
+    shift 3
+    local -n binary="$variable"
+    local alternate=""
+    if [[ "${REPORT_ONLINE:-0}" == 1 && "${REPORT_CAPTURE:-0}" == 0 ]]; then
+        case "$name" in
+            debsecan) report_online_capture debsecan module_dispatch "$policy" "$name" "$variable" "$@"; return 0 ;;
+            OpenSCAP) report_online_capture oval module_dispatch "$policy" "$name" "$variable" "$@"; return 0 ;;
+        esac
+    fi
+
+    # Solo percorsi di sistema espliciti, nessuna ricerca nel PATH.
+    case "$name:$binary" in
+        AIDE:/usr/bin/aide) alternate=/usr/sbin/aide ;;
+        rkhunter:/usr/bin/rkhunter) alternate=/usr/sbin/rkhunter ;;
+        Lynis:/usr/sbin/lynis) alternate=/usr/bin/lynis ;;
+    esac
+    if [[ ! -e "$binary" && ! -L "$binary" && -n "$alternate" &&
+          ( -e "$alternate" || -L "$alternate" ) ]]; then
+        binary="$alternate"
+    fi
+
+    if [[ ! -e "$binary" && ! -L "$binary" ]]; then
+        module_unavailable "$policy" "$name non installato: $binary"
+        return 0
+    fi
+    if [[ ! -f "$binary" || ! -x "$binary" ]]; then
+        result_error "$name presente ma non eseguibile o non regolare: $binary"
+        return 0
+    fi
+
+    "$@"
+}
+
+resolve_vulnerability_backend() {
+    local backend
+    REPLY=""
+
+    if ! backend="$(platform_diagnostics --backend 2>&1)"; then
+        result_error "Impossibile determinare il backend vulnerabilita."
+        log_only "[DIAGNOSTICA] $backend"
+        return 1
+    fi
+    case "$backend" in
+        debsecan|oval|none)
+            REPLY="$backend"
+            return 0
+            ;;
+        *)
+            result_error "Backend vulnerabilita non riconosciuto."
+            log_only "[DIAGNOSTICA] $backend"
+            return 1
+            ;;
+    esac
+}
+
+python_helper() {
+    local script_path helper name="$1"
+    shift
+    script_path="$(/usr/bin/readlink -f -- "${BASH_SOURCE[0]}")" || return 2
+    helper="${script_path%/*}/../lib/sysguard/$name"
+    if [[ ! -x /usr/bin/python3 || ! -f "$helper" || ! -r "$helper" ]]; then
+        printf '[ERROR] Modulo Python non disponibile: %s\n' "$helper" >&2
+        return 2
+    fi
+    /usr/bin/python3 -I -u "$helper" "$@"
+}
+
+oval_check() {
+    local output details rc
+    local -a options=()
+    OVAL_DETAILS=""
+    OVAL_REPORT=""
+    OVAL_STATUS=""
+    section_heading "CONTROLLO VULNERABILITA' CON OPENSCAP OVAL" 0
+    new_temp || { result_error "File temporaneo OVAL non disponibile."; return 0; }
+    output="$REPLY"
+    new_temp || { result_error "File dettagli OVAL non disponibile."; return 0; }
+    details="$REPLY"
+    if (( ALLOW_DEBIAN_TIME_COMPAT )); then
+        options+=(--allow-debian-feed-time-anomaly)
+    fi
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    run_logged "$output" python_helper sysguard-oval.py --scan --details-output "$details" "${options[@]}"
+    rc=$?
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$rc"; fi
+    if (( rc == 11 || rc == 12 )); then
+        if (( ! ALLOW_DEBIAN_TIME_COMPAT )); then
+            result_error "OVAL: eccezione temporale non autorizzata."
+            return 0
+        fi
+        (( FEED_WARNINGS += 1 ))
+        reserve "OVAL: attendibilita temporale con riserva (compatibilita Debian)."
+    fi
+    case "$rc" in
+        0) result_ok "OVAL: nessuna definizione operativa positiva." ;;
+        11)
+            (( CONTROLS_OK += 1 ))
+            info "OVAL: nessuna definizione positiva; risultati con riserva temporale."
+            if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_REASON="OVAL: nessuna definizione positiva; risultati con riserva temporale."; fi ;;
+        10|12) result_warning "OVAL: definizioni positive da verificare." ;;
+        *) result_error "OVAL: scansione fallita (codice $rc)."; return 0 ;;
+    esac
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then report_online_metrics oval "$output"; fi
+    OVAL_DETAILS="$details"
+    OVAL_REPORT="$output"
+    OVAL_STATUS="$rc"
+    return 0
+}
+
+correlate_checks() {
+    local output rc
+    if [[ "${REPORT_ONLINE:-0}" == 1 && "${REPORT_CAPTURE:-0}" == 0 ]]; then
+        report_online_capture cve_correlation correlate_checks
+        return 0
+    fi
+    if [[ -z "$DB_RAW" || -z "$DB_REPORT" || -z "$DB_STATUS" ||
+          -z "$OVAL_DETAILS" || -z "$OVAL_REPORT" || -z "$OVAL_STATUS" ]]; then
+        info "Correlazione non eseguita: risultati di entrambi i motori non disponibili."
+        if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then
+            REPORT_REASON="Risultati di entrambi i motori non disponibili."
+            REPORT_STATUS=NOT_RUN
+        fi
+        return 0
+    fi
+    new_temp || { result_error "File temporaneo correlazione non disponibile."; return 0; }
+    output="$REPLY"
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    run_logged "$output" python_helper sysguard-correlate.py \
+        --debsecan "$DB_RAW" --debsecan-report "$DB_REPORT" --debsecan-exit "$DB_STATUS" \
+        --oval-jsonl "$OVAL_DETAILS" --oval-log "$OVAL_REPORT" --oval-exit "$OVAL_STATUS"
+    rc=$?
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$rc"; fi
+    if (( rc == 0 || rc == 10 )); then
+        if (( (DB_STATUS == 10 || OVAL_STATUS == 10 || OVAL_STATUS == 12) != (rc == 10) )); then
+            result_error "Correlazione: codice incoerente con gli esiti dei motori."
+        else
+            info "Correlazione informativa completata (codice $rc)."
+            if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then
+                REPORT_REASON="Correlazione informativa completata (codice $rc); confronto per CVE, non per pacchetto/versione."
+                REPORT_STATUS=OK
+                report_online_metrics cve_correlation "$output"
+            fi
+        fi
+    else
+        result_error "Correlazione non riuscita (codice $rc)."
+    fi
+    return 0
+}
+
+vulnerability_dispatch() {
+    local policy="$1" requested="${2:-auto}" backend
+
+    resolve_vulnerability_backend || return 0
+    backend="$REPLY"
+    if [[ "${REPORT_ONLINE:-0}" == 1 ]]; then REPORT_BACKEND="$backend"; fi
+    if (( ALLOW_DEBIAN_TIME_COMPAT )) && [[ "$backend" != debsecan ]]; then
+        result_error "Compatibilita temporale OVAL ammessa soltanto su Debian 12/13."
+        return 0
+    fi
+    if [[ "$backend" == none ]]; then
+        module_unavailable "$policy" "Nessun backend vulnerabilita verificato per questa piattaforma."
+        return 0
+    fi
+    case "$requested" in
+        debsecan)
+            if [[ "$backend" != debsecan ]]; then
+                module_unavailable "$policy" "debsecan non applicabile a questa piattaforma."
+                return 0
+            fi
+            module_dispatch "$policy" debsecan DEBSECAN debsecan_check ;;
+        oval)
+            module_dispatch "$policy" OpenSCAP OSCAP oval_check ;;
+        all)
+            if [[ "$backend" == debsecan ]]; then
+                DB_RAW="" DB_REPORT="" DB_STATUS=""
+                OVAL_DETAILS="" OVAL_REPORT="" OVAL_STATUS=""
+                module_dispatch required debsecan DEBSECAN debsecan_check
+                module_dispatch required OpenSCAP OSCAP oval_check
+                correlate_checks
+            else
+                info "Ubuntu: solo OVAL applicabile; debsecan escluso per piattaforma."
+                module_dispatch required OpenSCAP OSCAP oval_check
+            fi ;;
+        auto)
+            if [[ "$backend" == debsecan && ( -e "$DEBSECAN" || -L "$DEBSECAN" ) ]]; then
+                info "Backend vulnerabilita: debsecan (Debian)."
+                module_dispatch "$policy" debsecan DEBSECAN debsecan_check
+            else
+                if [[ "$backend" == debsecan ]]; then
+                    info "debsecan assente: selezione alternativa OVAL."
+                fi
+                module_dispatch "$policy" OpenSCAP OSCAP oval_check
+            fi ;;
+        *) result_error "Selezione backend non riconosciuta." ;;
+    esac
+}
+
+aide_profile_operation() {
+    local operation="$1" output rc
+    section_heading "AIDE MULTIPROFILO: ${operation^^}" 0
+    new_temp || { result_error "Impossibile creare file temporaneo AIDE."; return 0; }
+    output="$REPLY"
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    run_logged "$output" python_helper sysguard-aide-dispatch.py "$operation" "$AIDE_CONF_SELECTED" "$LOCK_FD"
+    rc=$?
+    if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$rc"; fi
+    case "$rc" in
+        0) result_ok "AIDE multiprofilo: operazione completata." ;;
+        10) result_warning "AIDE multiprofilo: differenze rilevate." ;;
+        20) info "Promozione annullata dall'utente." ;;
+        *) result_error "AIDE multiprofilo: operazione fallita (codice $rc)." ;;
+    esac
+}
+
+aide_route() {
+    if [[ -n "$AIDE_CONF_SELECTED" ]]; then aide_profile_operation "$1"
+    else
+        case "$1" in
+            init) aide_init ;;
+            update) aide_update ;;
+            compare) aide_compare ;;
+            promote) aide_promote ;;
+        esac
+    fi
+}
+
+aide_audit() {
+    if [[ -n "${AIDE_CONF_SELECTED:-}" ]]; then
+        aide_profile_operation check
+        return 0
+    fi
+    if aide_config_check; then
+        aide_check
+    fi
+}
+
+check_audit_coverage() {
+    if (( CONTROLS_OK == 0 && WARNINGS == 0 && ERRORS == 0 )); then
+        result_error "Nessun controllo operativo eseguito."
+    fi
+}
+
+summary() {
+    banner_line "============================================================"
+    banner_line "RIEPILOGO SYSGuard v${VERSION}"
+    banner_line "============================================================"
+
+    log "Controlli completati: $CONTROLS_OK"
+    log "Avvisi:               $WARNINGS"
+    log "Errori:               $ERRORS"
+    log "Moduli saltati:       $SKIPPED"
+    log "Avvisi attendibilita feed: $FEED_WARNINGS"
+
+    log "Log: $LOG_FILE"
+
+    banner_line "============================================================"
+
+    if (( ERRORS > 0 )); then
+        error "Audit terminato con errori."
+    elif (( SKIPPED > 0 )); then
+        reserve "Audit parziale: uno o piu moduli non eseguiti."
+    elif (( FEED_WARNINGS > 0 )); then
+        reserve "Audit terminato con riserva di attendibilita feed; verificare il riepilogo."
+    elif (( WARNINGS > 0 )); then
+        warn "Audit terminato con avvisi."
+    else
+        ok "Audit completato senza avvisi o errori."
+    fi
+}
+
+# ============================================================
+# MODALITA' DI CONTROLLO
+# ============================================================
+
+full_check() {
+    info "Avvio controllo completo del sistema."
+
+    local REPORT_ONLINE=0 REPORT_RECORDS="" REPORT_FAILED=0 REPORT_BACKEND="" report_clock="" report_console="" offline_file="" online_file=""
+    if new_temp; then offline_file="$REPLY"; else REPORT_FAILED=1; fi
+    if new_temp; then online_file="$REPLY"; else REPORT_FAILED=1; fi
+    report_clock="$(python_helper sysguard-report-offline.py clock)" || REPORT_FAILED=1
+    if (( REPORT_FAILED == 0 )); then
+        REPORT_RECORDS="$offline_file"
+        report_offline_module aide "${AIDE_CONF_SELECTED:-legacy: $AIDE_CONF}" "${AIDE_POLICY:-optional}" AIDE AIDE aide_audit
+        report_offline_module rkhunter "${RKHUNTER_CONF_SELECTED:-nativa}" "${RKHUNTER_POLICY:-optional}" rkhunter RKHUNTER rkhunter_check
+        REPORT_RECORDS="$online_file"
+        REPORT_ONLINE=1
+        vulnerability_dispatch optional auto
+        REPORT_ONLINE=0
+        REPORT_RECORDS="$offline_file"
+        report_offline_module lynis "${LYNIS_CONF_SELECTED:-nativa}" "${LYNIS_POLICY:-optional}" Lynis LYNIS lynis_check
+    else
+        module_dispatch "${AIDE_POLICY:-optional}" AIDE AIDE aide_audit
+        module_dispatch "${RKHUNTER_POLICY:-optional}" rkhunter RKHUNTER rkhunter_check
+        vulnerability_dispatch optional auto
+        module_dispatch "${LYNIS_POLICY:-optional}" Lynis LYNIS lynis_check
+    fi
+    check_audit_coverage
+    if (( REPORT_FAILED == 0 )) && combined_report_render check "$offline_file" "$online_file" "$report_clock" "$REPORT_BACKEND"; then
+        return 0
+    fi
+    info "Report sintetico non disponibile: riepilogo storico."
+    summary
+}
+
+combined_report_render() {
+    local mode="$1" offline="$2" online="$3" started="$4" backend="$5" console
+    new_temp || return 1
+    console="$REPLY"
+    if python_helper sysguard-report-combined.py render "$mode" "$offline" "$online" "$started" "$VERSION" "$LOG_FILE" "$backend" \
+        "$CONTROLS_OK" "$WARNINGS" "$ERRORS" "$SKIPPED" "$FEED_WARNINGS" "$COLOR_STDOUT" "$COLOR_ORANGE" "${REPORT_SNAPSHOT:-}" > "$console"; then
+        summary >/dev/null
+        cat -- "$console" || logging_fatal "Visualizzazione report fallita."
+        return 0
+    fi
+    return 1
+}
+
+single_report_audit() {
+    local mode="$1" configuration="$2"
+    shift 2
+    local REPORT_RECORDS="" REPORT_FAILED=0 report_clock=""
+    if new_temp; then
+        REPORT_RECORDS="$REPLY"
+        report_clock="$(python_helper sysguard-report-offline.py clock)" || REPORT_FAILED=1
+    else
+        REPORT_FAILED=1
+    fi
+    if (( REPORT_FAILED == 0 )); then
+        report_offline_module "$mode" "$configuration" "$@"
+    else
+        module_dispatch "$@"
+    fi
+    if (( REPORT_FAILED == 0 )) && combined_report_render "$mode" "$REPORT_RECORDS" "" "$report_clock" ""; then
+        return 0
+    fi
+    info "Report sintetico non disponibile: riepilogo storico."
+    summary
+}
+
+preflight_report_failure() {
+    local mode="${1#--}" report_clock
+    case "$mode" in
+        check|offline|lynis|rkhunter|debsecan|oval|vulnerabilities|vulnerabilities-all)
+            if report_clock="$(python_helper sysguard-report-offline.py clock)" &&
+                combined_report_render "$mode" "" "" "$report_clock" "preflight"; then
+                return 0
+            fi
+            info "Report sintetico non disponibile: riepilogo storico."
+            ;;
+    esac
+    summary
+}
+
+report_online_metrics() {
+    local values
+    if values="$(python_helper sysguard-report-online.py metrics "$1" "$2")"; then
+        read -r -a REPORT_METRICS <<< "$values"
+    else
+        REPORT_FAILED=1
+    fi
+}
+
+report_online_capture() {
+    local module="$1"
+    shift
+    local REPORT_CAPTURE=1 REPORT_STARTED=0 REPORT_REASON="" REPORT_NATIVE="" REPORT_HELPER="" REPORT_STATUS=""
+    local -a REPORT_METRICS=()
+    local before_ok="$CONTROLS_OK" before_warn="$WARNINGS" before_err="$ERRORS" before_skip="$SKIPPED" before_feed="$FEED_WARNINGS"
+    "$@"
+    if ! printf '%s\0' "$module" "$REPORT_STARTED" "$REPORT_REASON" "$REPORT_NATIVE" "$REPORT_HELPER" "$REPORT_STATUS" \
+        "$((CONTROLS_OK-before_ok))" "$((WARNINGS-before_warn))" "$((ERRORS-before_err))" "$((SKIPPED-before_skip))" "$((FEED_WARNINGS-before_feed))" \
+        "${#REPORT_METRICS[@]}" "${REPORT_METRICS[@]}" >> "$REPORT_RECORDS"; then
+        REPORT_FAILED=1
+    fi
+}
+
+online_report_audit() {
+    local mode="$1" policy="$2" requested="$3"
+    local REPORT_ONLINE=0 REPORT_RECORDS="" REPORT_FAILED=0 REPORT_BACKEND="" report_clock="" report_console=""
+    if new_temp; then
+        REPORT_RECORDS="$REPLY"
+        report_clock="$(python_helper sysguard-report-offline.py clock)" || REPORT_FAILED=1
+    else
+        REPORT_FAILED=1
+    fi
+    if (( REPORT_FAILED == 0 )); then REPORT_ONLINE=1; fi
+    vulnerability_dispatch "$policy" "$requested"
+    REPORT_ONLINE=0
+    if (( REPORT_FAILED == 0 )) && new_temp; then
+        report_console="$REPLY"
+        if python_helper sysguard-report-online.py render "$REPORT_RECORDS" "$report_clock" "$VERSION" "$LOG_FILE" "$mode" "$REPORT_BACKEND" \
+            "$CONTROLS_OK" "$WARNINGS" "$ERRORS" "$SKIPPED" "$FEED_WARNINGS" "$COLOR_STDOUT" "$COLOR_ORANGE" "${REPORT_SNAPSHOT:-}" > "$report_console"; then
+            summary >/dev/null
+            cat -- "$report_console" || logging_fatal "Visualizzazione report fallita."
+            return 0
+        fi
+    fi
+    info "Report sintetico non disponibile: riepilogo storico."
+    summary
+}
+
+report_offline_module() {
+    local module="$1" configuration="$2"
+    shift 2
+    local REPORT_CAPTURE=1 REPORT_STARTED=0 REPORT_REASON="" REPORT_NATIVE="" REPORT_HELPER="" REPORT_CONFIG_OK=0
+    local -a REPORT_METRICS=()
+    local before_ok="$CONTROLS_OK" before_warn="$WARNINGS" before_err="$ERRORS" before_skip="$SKIPPED"
+    module_dispatch "$@"
+    if ! printf '%s\0' "$module" "$configuration" "$REPORT_STARTED" "$REPORT_REASON" "$REPORT_NATIVE" "$REPORT_HELPER" \
+        "$REPORT_CONFIG_OK" "$((CONTROLS_OK-before_ok))" "$((WARNINGS-before_warn))" "$((ERRORS-before_err))" "$((SKIPPED-before_skip))" \
+        "${#REPORT_METRICS[@]}" "${REPORT_METRICS[@]}" >> "$REPORT_RECORDS"; then
+        REPORT_FAILED=1
+    fi
+}
+
+offline_check() {
+    info "Avvio controllo offline."
+    info "Il controllo vulnerabilita online verra escluso."
+
+    local REPORT_RECORDS="" REPORT_FAILED=0 report_clock="" report_console=""
+    if new_temp; then
+        REPORT_RECORDS="$REPLY"
+        report_clock="$(python_helper sysguard-report-offline.py clock)" || REPORT_FAILED=1
+    else
+        REPORT_FAILED=1
+    fi
+    if (( REPORT_FAILED == 0 )); then
+        report_offline_module aide "${AIDE_CONF_SELECTED:-legacy: $AIDE_CONF}" "${AIDE_POLICY:-optional}" AIDE AIDE aide_audit
+        report_offline_module rkhunter "${RKHUNTER_CONF_SELECTED:-nativa}" "${RKHUNTER_POLICY:-optional}" rkhunter RKHUNTER rkhunter_check
+        report_offline_module lynis "${LYNIS_CONF_SELECTED:-nativa}" "${LYNIS_POLICY:-optional}" Lynis LYNIS lynis_check
+    else
+        module_dispatch "${AIDE_POLICY:-optional}" AIDE AIDE aide_audit
+        module_dispatch "${RKHUNTER_POLICY:-optional}" rkhunter RKHUNTER rkhunter_check
+        module_dispatch "${LYNIS_POLICY:-optional}" Lynis LYNIS lynis_check
+    fi
+
+    info "Vulnerabilita: controllo escluso per modalità offline."
+    check_audit_coverage
+    if (( REPORT_FAILED == 0 )) && new_temp; then
+        report_console="$REPLY"
+        if python_helper sysguard-report-offline.py render "$REPORT_RECORDS" "$report_clock" "$VERSION" "$LOG_FILE" \
+            "$CONTROLS_OK" "$WARNINGS" "$ERRORS" "$SKIPPED" "$FEED_WARNINGS" "$COLOR_STDOUT" "$COLOR_ORANGE" "${REPORT_SNAPSHOT:-}" > "$report_console"; then
+            # Deliberately keep the historical summary in the persistent log.
+            summary >/dev/null
+            cat -- "$report_console" || logging_fatal "Visualizzazione report fallita."
+            return 0
+        fi
+    fi
+    info "Report sintetico non disponibile: riepilogo storico."
+    summary
+}
+
+# ============================================================
+# HELP
+# ============================================================
+
+platform_diagnostics() {
+    local script_path helper
+
+    if ! script_path="$(/usr/bin/readlink -f -- "${BASH_SOURCE[0]}")"; then
+        printf '[ERROR] Impossibile identificare il percorso SYSGuard.\n' >&2
+        return 1
+    fi
+
+    helper="${script_path%/*}/../lib/sysguard/sysguard-platform.py"
+
+    if [[ ! -x /usr/bin/python3 || ! -f "$helper" || ! -r "$helper" ]]; then
+        printf '[ERROR] Modulo diagnostico o interprete Python non disponibile: %s\n' "$helper" >&2
+        return 1
+    fi
+
+    if [[ "$1" == --backend || ( "${COLOR_STDOUT:-0}" == 0 && "${COLOR_STDERR:-0}" == 0 ) ]]; then
+        /usr/bin/python3 -I "$helper" "$1"
+    else
+        python_helper sysguard-console.py "$COLOR_STDOUT" "$COLOR_STDERR" "$COLOR_ORANGE" sysguard-platform.py "$1"
+    fi
+}
+
+config_preflight() {
+    local script_path helper
+    script_path="$(/usr/bin/readlink -f -- "${BASH_SOURCE[0]}")" || return 1
+    helper="${script_path%/*}/../lib/sysguard/sysguard-config-preflight.py"
+    if [[ ! -x /usr/bin/python3 || ! -f "$helper" || ! -r "$helper" ]]; then
+        printf '[ERROR] Helper configurazioni non disponibile.\n' >&2
+        return 1
+    fi
+    if [[ "${COLOR_STDOUT:-0}" == 0 && "${COLOR_STDERR:-0}" == 0 ]]; then
+        /usr/bin/python3 -I "$helper" "$@"
+    else
+        python_helper sysguard-console.py "$COLOR_STDOUT" "$COLOR_STDERR" "$COLOR_ORANGE" sysguard-config-preflight.py "$@"
+    fi
+}
+
+usage() {
+    cat <<EOF
+SYSGuard v${VERSION}
+
+Uso:
+  sysguard-v2 --check
+  sysguard-v2 --offline
+  sysguard-v2 --init
+  sysguard-v2 --update
+  sysguard-v2 --compare
+  sysguard-v2 --promote
+  sysguard-v2 --rkhunter-propupd
+  sysguard-v2 --rkhunter
+  sysguard-v2 --debsecan
+  sysguard-v2 --vulnerabilities
+  sysguard-v2 --vulnerabilities-all [--allow-debian-feed-time-anomaly]
+  sysguard-v2 --oval [--allow-debian-feed-time-anomaly]
+  sysguard-v2 --lynis
+  sysguard-v2 --system-info
+  sysguard-v2 --doctor [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
+  sysguard-v2 --config-check [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
+  sysguard-v2 --list-aide-profiles [--verbose]
+  sysguard-v2 --help
+
+Versione stabile.
+
+Presentazione (dopo il comando):
+  --color=auto|always|never      Colori messaggi SYSGuard di audit e diagnostica.
+      auto (default): terminale interattivo, TERM non dumb, NO_COLOR vuoto o assente.
+      always: forza i colori anche su output rediretto.
+      never: disattiva i colori. Log SYSGuard e output nativi non ricolorati.
+      [WARNING] giallo brillante; [RESERVE]/[SKIP] arancione se supportato,
+      altrimenti giallo brillante. I codici di esito restano invariati.
+
+Opzioni configurazione (dopo il comando):
+  --conf-aide=legacy|PATH        --check, --offline, --init, --update, --compare, --promote
+  --conf-rkhunter=default|PATH   --check, --offline, --rkhunter, --rkhunter-propupd
+  --conf-lynis=default|PATH      --check, --offline, --lynis
+  Tutte anche con --doctor e --config-check.
+  Precedenza CLI > sysguard.conf > default compatibile.
+
+Comandi:
+
+  --check
+      Esegue i controlli applicabili; i moduli assenti sono segnalati come saltati.
+
+  --offline
+      Esegue i controlli senza il backend vulnerabilita online.
+
+  --init
+      Crea un nuovo database AIDE candidato.
+
+  --update
+      Genera un database AIDE candidato aggiornato.
+
+  --compare
+      Confronta la baseline AIDE con il candidato.
+
+  --promote
+      Verifica e promuove il database candidato.
+      Richiede conferma esplicita.
+
+  --rkhunter-propupd
+      Aggiorna interattivamente le proprietà rkhunter.
+
+  --rkhunter
+      Esegue esclusivamente il controllo rkhunter.
+
+  --debsecan
+      Esegue il controllo vulnerabilità Debian (12/13; non Ubuntu).
+
+  --vulnerabilities
+      Debian: debsecan, oppure OVAL se debsecan assente.
+      Ubuntu: OVAL. Nessun fallback in caso di errore.
+
+  --vulnerabilities-all
+      Debian: esegue entrambi i motori e correla i risultati validi.
+      Ubuntu: esegue il solo motore applicabile OVAL.
+
+  --oval
+      Esegue OpenSCAP OVAL su Debian 12/13 e Ubuntu 22.04/24.04/26.04 LTS.
+      --allow-debian-feed-time-anomaly: solo con --oval o
+      --vulnerabilities-all su Debian. Eccezione circoscritta
+      ai metadati temporali -04:00, esito con riserva.
+
+  --lynis
+      Esegue esclusivamente l'audit Lynis.
+
+  --system-info
+      Identifica la piattaforma e il backend vulnerabilita previsto.
+      Non richiede privilegi root e non esegue audit.
+
+  --doctor
+      Rileva le dipendenze disponibili e le versioni dei pacchetti.
+      Non richiede privilegi root e non modifica il sistema.
+
+  --config-check
+      Risolve le selezioni e verifica i metadati dei file, senza audit.
+      --conf-aide=legacy|PATH; --conf-rkhunter=default|PATH; --conf-lynis=default|PATH.
+      I profili alternativi operativi richiedono il preflight globale.
+
+  --list-aide-profiles [--verbose]
+      Inventario AIDE in sola lettura; nessuno scanner o modifica.
+      Richiede accesso root per verificare i database privati.
+
+  --help
+      Mostra questo messaggio.
+
+Report TXT/JSON (solo comandi audit):
+  --report                      Salva in /var/log/sysguard/reports/
+  --report=/percorso/file         Destinazione assoluta, mai sovrascritta
+  --report-format=txt|json        Opzionale (default txt); richiede --report
+
+Log:
+  $LOG_FILE
+EOF
+}
+
+# ============================================================
+# MAIN
+# ============================================================
+
+load_audit_plan() {
+    local target rc i origin mode path policy name
+    local -a fields=()
+    target="$(mktemp -- "$LOCK_DIR/plan.XXXXXXXX")" || return 1
+    TMP_FILES+=("$target")
+    python_helper sysguard-audit-plan.py --transport "$@" > "$target"
+    rc=$?
+    (( rc == 0 )) || return "$rc"
+    mapfile -d '' -t fields < "$target"
+    [[ "${#fields[@]}" == 14 && "${fields[0]}" == "$1" &&
+       ( "${fields[1]}" == 0 || "${fields[1]}" == 1 ) ]] || return 1
+    ALLOW_DEBIAN_TIME_COMPAT="${fields[1]}"
+    # Transport is structured data only; never evaluated as shell.
+    for i in 0 1 2; do
+        origin="${fields[2+4*i]}"
+        mode="${fields[3+4*i]}"
+        path="${fields[4+4*i]}"
+        policy="${fields[5+4*i]}"
+        case "$origin" in none|default|cli|central) ;; *) return 1 ;; esac
+        case "$mode" in
+            none|legacy|native) [[ -z "$path" ]] || return 1 ;;
+            path) [[ "$path" == /* && "$policy" == required ]] || return 1 ;;
+            *) return 1 ;;
+        esac
+        case "$policy" in optional|required) ;; *) return 1 ;; esac
+        case "$i" in
+            0) name=AIDE; AIDE_POLICY="$policy"; AIDE_CONF_SELECTED="$path" ;;
+            1) name=rkhunter; RKHUNTER_POLICY="$policy"; RKHUNTER_CONF_SELECTED="$path" ;;
+            2) name=Lynis; LYNIS_POLICY="$policy"; LYNIS_CONF_SELECTED="$path" ;;
+        esac
+        if [[ "$origin" != none ]]; then
+            info "Configurazione $name: origine=$origin modalita=$mode${path:+ file=$path}"
+        fi
+    done
+    return 0
+}
+
+main() {
+    local command="${1:---help}"
+    local rc=0 color_mode=auto color_seen=0 arg report_format_seen=0
+    local -a forwarded=()
+    REPORT_REQUESTED=0 REPORT_DEST="" REPORT_FORMAT=txt REPORT_SNAPSHOT=""
+    COLOR_STDOUT=0
+    COLOR_STDERR=0
+    COLOR_ORANGE=93
+    # Presentation options are parsed before root, lock, log or scanner.
+    # Preserve the remaining arguments byte for byte for the existing parser.
+    if (( $# > 0 )); then shift; fi
+    for arg in "$@"; do
+        case "$arg" in
+            --color=auto|--color=always|--color=never)
+                if (( color_seen )); then
+                    printf '[ERROR] Opzione --color duplicata.\n' >&2
+                    return 2
+                fi
+                color_seen=1
+                color_mode="${arg#--color=}"
+                ;;
+            --color|--color=*)
+                printf '[ERROR] Usare --color=auto|always|never.\n' >&2
+                return 2
+                ;;
+            --report|--report=*)
+                if (( REPORT_REQUESTED )); then
+                    printf '[ERROR] Opzione --report duplicata.\n' >&2
+                    return 2
+                fi
+                REPORT_REQUESTED=1
+                if [[ "$arg" == --report=* ]]; then
+                    REPORT_DEST="${arg#--report=}"
+                    if [[ -z "$REPORT_DEST" ]]; then printf '[ERROR] Percorso report vuoto.\n' >&2; return 2; fi
+                fi
+                ;;
+            --report-format=txt|--report-format=json)
+                if (( report_format_seen )); then printf '[ERROR] Formato report duplicato.\n' >&2; return 2; fi
+                report_format_seen=1
+                REPORT_FORMAT="${arg#--report-format=}"
+                ;;
+            --report-format|--report-format=*)
+                printf '[ERROR] Formato report supportato: txt o json.\n' >&2
+                return 2
+                ;;
+            *) forwarded+=("$arg") ;;
+        esac
+    done
+    if (( report_format_seen && ! REPORT_REQUESTED )); then
+        printf '[ERROR] --report-format richiede --report.\n' >&2
+        return 2
+    fi
+    if (( REPORT_REQUESTED )); then
+        case "$command" in
+            --check|--offline|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all) ;;
+            *) printf '[ERROR] --report applicabile solo agli audit.\n' >&2; return 2 ;;
+        esac
+        python_helper sysguard-report-publish-cli.py validate "$REPORT_DEST" || return 2
+    fi
+    set -- "$command" "${forwarded[@]}"
+    case "$color_mode" in
+        always) COLOR_STDOUT=1; COLOR_STDERR=1 ;;
+        auto)
+            if [[ -z "${NO_COLOR:-}" && "${TERM:-dumb}" != dumb ]]; then
+                if [[ -t 1 ]]; then COLOR_STDOUT=1; fi
+                if [[ -t 2 ]]; then COLOR_STDERR=1; fi
+            fi
+            ;;
+    esac
+    # Extended palette only when terminal capability is advertised.
+    # Otherwise semantic labels remain distinct; bright yellow is the fallback.
+    if [[ "${TERM:-}" == *256color* || "${TERM:-}" == *-direct || "${COLORTERM:-}" == truecolor || "${COLORTERM:-}" == 24bit ]]; then
+        COLOR_ORANGE="38;5;208"
+    fi
+    ALLOW_DEBIAN_TIME_COMPAT=0
+    AIDE_CONF_SELECTED="" RKHUNTER_CONF_SELECTED="" LYNIS_CONF_SELECTED=""
+    AIDE_POLICY=optional RKHUNTER_POLICY=optional LYNIS_POLICY=optional
+    case "$command" in
+        --list-aide-profiles)
+            shift
+            if [[ "${COLOR_STDOUT:-0}" == 0 && "${COLOR_STDERR:-0}" == 0 ]]; then
+                python_helper sysguard-aide-inventory.py "$@"
+            else
+                python_helper sysguard-console.py "$COLOR_STDOUT" "$COLOR_STDERR" "$COLOR_ORANGE" sysguard-aide-inventory.py "$@"
+            fi
+            return $?
+            ;;
+        --config-check)
+            shift
+            config_preflight "$@"
+            return $?
+            ;;
+        --doctor)
+            shift
+            local config_rc=0 platform_rc=0
+            config_preflight "$@" || config_rc=$?
+            if (( config_rc == 2 )); then return 2; fi
+            platform_diagnostics --doctor || platform_rc=$?
+            if (( config_rc != 0 && config_rc != 10 )); then return 1; fi
+            if (( platform_rc != 0 && platform_rc != 10 )); then return "$platform_rc"; fi
+            if (( config_rc == 10 || platform_rc == 10 )); then return 10; fi
+            return 0
+            ;;
+        --system-info|--help|-h)
+            if (( $# > 1 )); then return 2; fi
+            if [[ "$command" == --system-info ]]; then platform_diagnostics "$command"
+            else usage; fi
+            return $?
+            ;;
+        --check|--offline|--init|--update|--compare|--promote|--rkhunter-propupd|--rkhunter|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis)
+            python_helper sysguard-audit-plan.py --validate "$@" || return $?
+            ;;
+        *) printf '[ERROR] Comando non riconosciuto.\n' >&2; usage; return 2 ;;
+    esac
+    require_root
+    acquire_lock || return 1
+    trap cleanup EXIT
+    init_log
+    if (( REPORT_REQUESTED )); then
+        if ! REPORT_SNAPSHOT="$(mktemp -- "$LOCK_DIR/report.XXXXXXXX")"; then
+            result_error "Snapshot privato per report richiesto non disponibile."
+            summary
+            return 1
+        fi
+        TMP_FILES+=("$REPORT_SNAPSHOT")
+    fi
+    if ! load_audit_plan "$@"; then
+        result_error "Preflight globale fallito; nessuno scanner avviato."
+        preflight_report_failure "$command"
+        return 1
+    fi
+    case "$command" in
+        --check)
+            full_check
+            ;;
+        --offline)
+            offline_check
+            ;;
+        --init)
+            module_dispatch required AIDE AIDE aide_route init
+            ;;
+        --update)
+            module_dispatch required AIDE AIDE aide_route update
+            ;;
+        --compare)
+            module_dispatch required AIDE AIDE aide_route compare
+            ;;
+        --promote)
+            module_dispatch required AIDE AIDE aide_route promote
+            ;;
+        --rkhunter-propupd)
+            module_dispatch required rkhunter RKHUNTER rkhunter_propupd
+            ;;
+        --rkhunter)
+            single_report_audit rkhunter "${RKHUNTER_CONF_SELECTED:-nativa}" required rkhunter RKHUNTER rkhunter_check
+            ;;
+        --debsecan)
+            online_report_audit debsecan required debsecan
+            ;;
+        --vulnerabilities)
+            online_report_audit vulnerabilities required auto
+            ;;
+        --vulnerabilities-all)
+            online_report_audit vulnerabilities-all required all
+            ;;
+        --oval)
+            online_report_audit oval required oval
+            ;;
+        --lynis)
+            single_report_audit lynis "${LYNIS_CONF_SELECTED:-nativa}" required Lynis LYNIS lynis_check
+            ;;
+    esac
+
+    if (( ERRORS > 0 )); then
+        return 1
+    elif (( WARNINGS > 0 || SKIPPED > 0 || FEED_WARNINGS > 0 )); then
+        return 10
+    fi
+
+    return 0
+}
+
+main "$@"
+

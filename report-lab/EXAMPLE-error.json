@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "run_id": "lab-03",
+  "host": "AuditLab",
+  "scope": "host",
+  "mode": "check",
+  "log_path": "/var/log/sysguard-v2.log",
+  "sysguard_version": "2.4-dev",
+  "platform": {
+    "id": "debian",
+    "version": "12",
+    "codename": "bookworm",
+    "arch": "x86_64"
+  },
+  "started_utc": "2026-12-20T15:00:00Z",
+  "finished_utc": "2026-12-20T15:00:19.500Z",
+  "duration_ms": 19500,
+  "records": [
+    {
+      "module": "aide",
+      "status": "NOT_RUN",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Preflight globale fallito; nessuno scanner avviato.",
+      "metrics": {}
+    },
+    {
+      "module": "rkhunter",
+      "status": "NOT_RUN",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Preflight globale fallito; nessuno scanner avviato.",
+      "metrics": {}
+    },
+    {
+      "module": "lynis",
+      "status": "NOT_RUN",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Preflight globale fallito; nessuno scanner avviato.",
+      "metrics": {}
+    },
+    {
+      "module": "debsecan",
+      "status": "NOT_RUN",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Preflight globale fallito; nessuno scanner avviato.",
+      "metrics": {}
+    },
+    {
+      "module": "oval",
+      "status": "NOT_RUN",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Preflight globale fallito; nessuno scanner avviato.",
+      "metrics": {}
+    },
+    {
+      "module": "cve_correlation",
+      "status": "NOT_RUN",
+      "assurance": "not_assessed",
+      "started": false,
+      "reason": "Preflight globale fallito; nessuno scanner avviato.",
+      "metrics": {}
+    }
+  ],
+  "global_errors": 1,
+  "fatal": false,
+  "summary": {
+    "counters": {
+      "controls_ok": 0,
+      "warnings": 0,
+      "errors": 1,
+      "skipped": 0,
+      "feed_warnings": 0
+    },
+    "status": "ERROR",
+    "exit_code": 1,
+    "scanner_started": 0,
+    "incomplete": true
+  }
+}

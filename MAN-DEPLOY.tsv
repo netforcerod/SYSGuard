@@ -1,0 +1,5 @@
+path	mode
+usr/local/share/man/man1/sysguard-v2.1	0644
+usr/local/share/man/man5/sysguard.conf.5	0644
+usr/local/share/man/man7/sysguard-aide.7	0644
+usr/local/share/man/man7/sysguard-report.7	0644
