@@ -47,7 +47,7 @@ def trusted_dir(fd,owner,*,private=False,group=None):
     if private and (stat.S_IMODE(st.st_mode)!=0o700 or st.st_gid!=group):
         raise PublicationError("Directory report non privata.")
 
-def descend(root_fd,components,owner,group,*,managed=False):
+def descend(root_fd,components,owner,group,*,managed=False,probe=False):
     """Return a held descriptor; never follow links or create arbitrary directories."""
     fd=os.dup(root_fd)
     try:
@@ -59,6 +59,9 @@ def descend(root_fd,components,owner,group,*,managed=False):
                 child=os.open(name,DIR_FLAGS,dir_fd=fd)
             except FileNotFoundError:
                 if not can_create: raise
+                # During preflight the managed suffix may be absent.
+                # Return the deepest existing trusted parent, without mkdir.
+                if probe: return fd
                 try:
                     os.mkdir(name,0o700,dir_fd=fd)
                     created=True
@@ -83,6 +86,41 @@ def descend(root_fd,components,owner,group,*,managed=False):
     except BaseException:
         os.close(fd)
         raise
+
+def preflight_at(root_fd,owner,group,destination=None):
+    """Read-only advisory preflight, using the same trusted path walk as publish."""
+    managed=destination is None
+    parts=DEFAULT_DIR if managed else split_absolute(destination)
+    try:
+        fd=descend(root_fd,parts if managed else parts[:-1],owner,group,
+                   managed=managed,probe=True)
+        try:
+            if not managed:
+                try:
+                    os.stat(parts[-1],dir_fd=fd,follow_symlinks=False)
+                except FileNotFoundError:
+                    pass
+                else:
+                    raise PublicationError("Destinazione gia esistente; nessuna sovrascrittura.")
+            # Effective permissions, anchored to the open directory.
+            if (os.fstatvfs(fd).f_flag & os.ST_RDONLY or
+                    not os.access(".",os.W_OK|os.X_OK,dir_fd=fd,effective_ids=True)):
+                raise PublicationError("Directory destinazione non scrivibile.")
+        finally:
+            os.close(fd)
+    except PublicationError:
+        raise
+    except OSError:
+        raise PublicationError("Destinazione report non accessibile o non affidabile.") from None
+
+def preflight(destination=None):
+    if os.geteuid()!=0:
+        raise PublicationError("Verifica destinazione operativa riservata a root.")
+    fd=os.open("/",DIR_FLAGS)
+    try:
+        preflight_at(fd,0,0,destination)
+    finally:
+        os.close(fd)
 
 def write_all(fd,data):
     view=memoryview(data)

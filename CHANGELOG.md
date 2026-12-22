@@ -1,5 +1,26 @@
 # Changelog
 
+## v2.4.3 — 22 dicembre 2026
+
+- Preflight di sola lettura della destinazione report prima del lock e degli
+  scanner; collisioni e percorsi non affidabili rifiutati anticipatamente.
+  Nessuna prenotazione del nome; pubblicazione finale atomica no-replace.
+- Nuova modalità esplicita `--report-as=operator`: identità sudo verificata,
+  riduzione irreversibile dei privilegi prima dell'accesso alla destinazione,
+  percorsi assoluti o relativi alla directory fisica, file 0600 di proprietà
+  dell'operatore. Modalità root invariata come default.
+- Dettagli debsecan, OVAL e correlazione completa separati in archivi privati
+  per audit. Log generale compatto, riferimenti ai file e metriche. Nessuna
+  CVE esclusa per effetto della presentazione. Errori di archiviazione
+  espliciti; nessuna cancellazione automatica.
+- Schema JSON v1, configurazioni e database AIDE invariati.
+- Manuali, guida, completamento e regressioni aggiornati.
+- Collaudi operativi A2e e B3 completati su NetForce Debian 12;
+  matrice offline C2 completata sulle cinque piattaforme obiettivo.
+- Helper incrementale v2.4.2 -> v2.4.3: 18 scenari sintetici superati;
+  aggiornamento, rollback, reinstallazione e collaudo operativo finale
+  reali su NetForce completati con esito positivo.
+
 ## v2.4.2 — 21 dicembre 2026
 
 - Comando autonomo `--version` con help, completamento Bash e manuale.

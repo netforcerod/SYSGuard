@@ -1,10 +1,16 @@
-.TH SYSGUARD-REPORT 7 "21 dicembre 2026" "SYSGuard 2.4.2" "Manuale dell'amministratore"
+.TH SYSGUARD-REPORT 7 "22 dicembre 2026" "SYSGuard 2.4.3" "Manuale dell'amministratore"
 .SH NOME
 sysguard-report \- interpretazione e pubblicazione degli esiti di audit
 .SH DESCRIZIONE
 Console, TXT e JSON utilizzano il medesimo modello di riepilogo.
 Il report non è un duplicato integrale dei log nativi: per
-approfondire le evidenze consultare il log dettagliato indicato.
+approfondire le evidenze consultare il log principale indicato.
+Per i controlli vulnerabilità, le liste CVE e i dettagli nativi
+sono separati negli archivi privati sotto
+.IR /var/log/sysguard/details/ ;
+i percorsi effettivi vengono registrati nel log principale.
+I dettagli sono root:root, 0600, in directory 0700; non vengono
+trasferiti automaticamente al destinatario di un report operatore.
 Le metriche non disponibili non vengono presentate come zero.
 .SH FORMATI E DESTINAZIONI
 .B \-\-report
@@ -14,10 +20,30 @@ pubblica un TXT nella directory
 seleziona lo schema JSON versione 1.
 Con
 .B \-\-report=/percorso/file
-si specifica una destinazione assoluta. Le directory genitrici esplicite
+in modalità root si specifica una destinazione assoluta. Le directory genitrici esplicite
 devono già esistere ed essere affidabili; niente symlink o sovrascrittura.
-Il report è root:root, 0600; la directory gestita è privata, 0700.
+Il report in modalità root è root:root, 0600; la directory gestita è privata, 0700.
 I file possono contenere informazioni operative sensibili.
+.PP
+Il preflight di sola lettura verifica la destinazione prima di acquisire
+il lock o avviare gli scanner. Una destinazione esplicita già esistente
+o non affidabile interrompe l'esecuzione con codice 1, senza report.
+La verifica non riserva il nome: la pubblicazione finale ripete i controlli
+e rifiuta anche collisioni sopravvenute.
+.PP
+.B \-\-report-as=operator
+richiede una destinazione esplicita, assoluta o relativa alla directory
+corrente fisica, e un account sudo non privilegiato verificabile.
+Preflight e pubblicazione vengono eseguiti da processi dedicati con
+UID/GID ridotti, senza gruppi supplementari e senza capacità attive,
+permesse, ereditabili o ambientali. Il file appartiene all'operatore,
+0600. Directory già esistenti, root o operatore, non scrivibili da
+gruppo o altri; niente symlink o componenti di risalita.
+Richiede Linux, procfs e filesystem compatibile con O_TMPFILE e link
+via descrittore; nessun fallback. Il preflight non garantisce supporto
+alla creazione, spazio disponibile o assenza di collisioni future.
+In caso di errore successivo al link verificare la destinazione:
+non viene effettuata una cancellazione automatica della voce finale.
 .SH STATI
 .TP
 .B OK
@@ -70,6 +96,7 @@ in sicurezza o si interrompe prima di produrre uno snapshot valido.
 .SH ESEMPI
 .nf
 sudo sysguard-v2 \-\-offline \-\-report
+sudo sysguard-v2 \-\-offline \-\-report-as=operator \-\-report=./audit.txt
 sudo sysguard-v2 \-\-vulnerabilities-all \-\-report \-\-report-format=json
 sudo sysguard-v2 \-\-check \-\-report=/var/log/sysguard-audit.txt
 .fi

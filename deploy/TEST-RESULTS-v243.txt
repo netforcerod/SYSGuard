@@ -1,0 +1,18 @@
+C3a — synthetic filesystem, unprivileged user, actual v2.4.2 source bytes.
+18 tests passed, zero failures.
+30 base files, 33 target files, 12 changed (9 replacements, 3 additions).
+Upgrade/rollback; metadata, xattrs and synthetic operational data preserved.
+Controlled failures before/after existing and added files, after CLI,
+unexpected paths, modified payload/backup, missing files, duplicate actions.
+Not a real deployment; no installed files or real operational data affected.
+
+C3b-C4b — real NetForce Debian 12, operator-reported exit 0:
+- verified base v2.4.2, backup, update and installed verification;
+- offline and online audits, early report collisions, operator reports,
+  private detailed vulnerability archives, Lynis validator and lock;
+- real rollback, base payload verified, three introduced files removed,
+  operational data and detailed archives preserved;
+- fresh transaction, final installation, root and operator reports,
+  final offline/online audits and operational integrity checks.
+Audit exit 0 or 10 was allowed; the overall validation returned 0.
+No audit logs, host CVE inventories or private evidence are distributed.

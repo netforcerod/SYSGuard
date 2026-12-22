@@ -48,7 +48,7 @@ _sysguard_v2()
         esac
         case "${COMP_WORDS[1]}" in
             --check|--offline|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all)
-                config_options+=(--report --report= --report-format=txt --report-format=json) ;;
+                config_options+=(--report --report= --report-format=txt --report-format=json --report-as=root --report-as=operator) ;;
         esac
         if [[ "$cur" == --color=* ]]; then
             config_options=(--color=auto --color=always --color=never)
