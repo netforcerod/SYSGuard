@@ -1,5 +1,8 @@
 # Roadmap
 
+- v2.4.3: preflight report, pubblicazione come operatore, log analitici separati.
+- v2.4.4 (proposta): packaging, requisiti e moduli opzionali, doctor con
+  proposta di riparazione esplicita sotto controllo dell’amministratore.
 - v2.4.2: opzione --version, allineamento dettagli configurazioni, manutenzione.
 - v2.4.1: manuali, rifiniture console, predisposizione repository, regressione,
   release candidate e aggiornamento/rollback verificati.

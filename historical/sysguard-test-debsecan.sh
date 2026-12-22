@@ -39,6 +39,10 @@ FUNCTIONS=(
     result_warning
     result_error
     new_temp
+    detail_begin
+    detail_archive
+    detail_summary
+    detail_record
     debsecan_check
 )
 
@@ -71,6 +75,16 @@ check_program() {
 
     result_error "Programma simulato non disponibile: $1"
     return 1
+}
+
+python_helper() {
+    local helper="$1"; shift
+    local lib="${DEV%/*}/../lib/sysguard"
+    if [[ "$helper" == sysguard-detail-store.py ]]; then
+        /usr/bin/python3 -I "${DEV%/*}/../../../sysguard-test-detail-fixture.py" "$CASE_DIR/evidence" "$lib" "$@"
+    else
+        /usr/bin/python3 -I "$lib/$helper" "$@"
+    fi
 }
 
 mock_debsecan() {
@@ -120,6 +134,7 @@ mock_classifier() {
         return 2
     fi
 
+    printf '%s\n' "$ignore_file" > "$CASE_DIR/ignore-source"
     : > "$ignore_file" || return 2
 
     case "$SCENARIO" in
@@ -294,16 +309,35 @@ run_case() (
 
     actual="$CONTROLS_OK:$WARNINGS:$ERRORS"
 
-    actual_details="$(/usr/bin/awk '
+    local ignore_archive
+    ignore_archive="$(find "$CASE_DIR/evidence" -name debsecan-ignore.log -type f -print -quit)"
+    if [[ -f "$CASE_DIR/ignore-source" ]]; then
+        local ignore_source
+        ignore_source="$(cat "$CASE_DIR/ignore-source")"
+        if [[ -f "$ignore_source" ]]; then
+            [[ -n "$ignore_archive" ]] && cmp -- "$ignore_source" "$ignore_archive" || exit 1
+        else
+            [[ -z "$ignore_archive" ]] || exit 1
+        fi
+    fi
+    if [[ -n "$ignore_archive" && "$expected" != "0:0:1" ]]; then
+        actual_details="$(/usr/bin/awk '
         /^\[WHITELIST-IGNORE\]$/ { count++ }
         END { print count+0 }
-    ' "$LOG_FILE")" || exit 1
+    ' "$ignore_archive")" || exit 1
+    else
+        actual_details=0
+    fi
+    if grep -Fxq '[WHITELIST-IGNORE]' "$LOG_FILE"; then
+        echo "Dettagli IGNORE indebitamente nel log principale."
+        exit 1
+    fi
 
     printf 'Codice funzione: %s\n' "$rc"
     printf 'OK: %s\n' "$CONTROLS_OK"
     printf 'WARNING: %s\n' "$WARNINGS"
     printf 'ERROR: %s\n' "$ERRORS"
-    printf 'Dettagli IGNORE nel log: %s\n' "$actual_details"
+    printf "Dettagli IGNORE validi nell'archivio: %s\n" "$actual_details"
 
     if (( rc != 0 )); then
         echo "Codice funzione inatteso."
@@ -328,7 +362,12 @@ run_case() (
         fi
     fi
 
-    if ! grep -Fq -- "$expected_message" "$LOG_FILE"; then
+    local message_file="$LOG_FILE"
+    if [[ "$SCENARIO" == blocked ]]; then
+        message_file="$(find "$CASE_DIR/evidence" -name debsecan-analysis.log -type f -print -quit)"
+        grep -Fq "errore del classificatore" "$LOG_FILE" || exit 1
+    fi
+    if ! grep -Fq -- "$expected_message" "$message_file"; then
         echo "Messaggio atteso assente: $expected_message"
         exit 1
     fi
@@ -353,8 +392,10 @@ run_case() (
             exit 1
         fi
 
-        if ! grep -Fxq 'OUTPUT GREZZO DEBSECAN SIMULATO' \
-            "$LOG_FILE"; then
+        local raw_archive
+        raw_archive="$(find "$CASE_DIR/evidence" -name debsecan-raw.log -type f -print -quit)"
+        if [[ -z "$raw_archive" ]] || ! grep -Fxq 'OUTPUT GREZZO DEBSECAN SIMULATO' "$raw_archive" ||
+                grep -Fxq 'OUTPUT GREZZO DEBSECAN SIMULATO' "$LOG_FILE"; then
             echo "Output originale debsecan non conservato."
             exit 1
         fi
@@ -443,9 +484,9 @@ test_case A02 "Segnalazioni operative" \
     warnings "0:1:0" 0 \
     "presenti segnalazioni da verificare"
 
-test_case A03 "IGNORE simulato registrato nel log" \
+test_case A03 "IGNORE simulato registrato nell archivio" \
     ignore-valid "0:1:0" 1 \
-    "Dettagli IGNORE registrati nel log"
+    "Dettagli IGNORE registrati nell'archivio"
 
 # Gruppo B: errori dei programmi.
 

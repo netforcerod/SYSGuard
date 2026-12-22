@@ -95,7 +95,7 @@ LOG_FILE="$PWD/audit.log" DEBSECAN=/bin/true OSCAP=/bin/true
 info() { printf '%s\n' "$*"; }
 ok() { :; }; warn() { :; }; error() { :; }; log() { :; }
 new_temp() { REPLY="$(mktemp "$PWD/event.XXXXXX")"; }
-python_helper() { local helper="$1"; shift; /usr/bin/python3 -I "$LIB/$helper" "$@"; }
+python_helper() { local helper="$1"; shift; if [[ "$helper" == sysguard-correlate.py ]]; then fake_correlation; else /usr/bin/python3 -I "$LIB/$helper" "$@"; fi; }
 resolve_vulnerability_backend() { REPLY=debsecan; }
 debsecan_check() {
   REPORT_STARTED=1; REPORT_NATIVE=0; REPORT_HELPER=10
@@ -109,8 +109,10 @@ oval_check() {
   ((CONTROLS_OK+=1)); ((FEED_WARNINGS+=1))
   OVAL_DETAILS=details OVAL_REPORT=report OVAL_STATUS=11
 }
-run_logged() {
-  printf 'CVE univoche debsecan: 10\nCVE univoche OVAL: 0\nCVE comuni: 0\nCVE solo debsecan: 10\nCVE solo OVAL: 0\nCVE univoche complessive: 10\n' > "$1"
+detail_begin() { return 0; }
+detail_record() { return 0; }
+fake_correlation() {
+  printf 'CVE univoche debsecan: 10\nCVE univoche OVAL: 0\nCVE comuni: 0\nCVE solo debsecan: 10\nCVE solo OVAL: 0\nCVE univoche complessive: 10\n'
   return 10
 }
 summary() { printf 'RIEPILOGO STORICO\n' | tee -a "$LOG_FILE"; }

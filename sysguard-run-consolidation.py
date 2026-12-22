@@ -9,7 +9,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parent
 REQUIRED=[
-    ("Piattaforma","sysguard-run-platform-tests.py",604,"platform"),
+    ("Piattaforma","sysguard-run-platform-tests.py",608,"platform"),
     ("Storico","run-historical-regression.py",410,"historical"),
     ("Configurazioni","run-config-tests.py",194,"config"),
     ("Inventario AIDE","sysguard-test-aide-inventory.py",31,"unittest"),
@@ -18,14 +18,20 @@ REQUIRED=[
     ("Normalizzazione log Lynis","sysguard-test-lynis-log-normalize.py",14,"unittest"),
     ("Modello report","report-lab/sysguard-test-report-model.py",31,"unittest"),
     ("Renderer report","report-lab/sysguard-test-report-render.py",24,"unittest"),
-    ("Pubblicatore report","report-lab/sysguard-test-report-publisher.py",28,"unittest"),
+    ("Pubblicatore report","report-lab/sysguard-test-report-publisher.py",38,"unittest"),
     ("Report offline","sysguard-test-offline-report.py",17,"unittest"),
     ("Report online","sysguard-test-online-report.py",21,"unittest"),
     ("Report combinato","sysguard-test-combined-report.py",21,"unittest"),
-    ("Report CLI","sysguard-test-report-cli.py",25,"unittest"),
+    ("Report CLI","sysguard-test-report-cli.py",40,"unittest"),
     ("Report JSON","sysguard-test-report-json.py",13,"unittest"),
-    ("Consolidamento","sysguard-test-consolidation.py",12,"unittest"),
+    ("Consolidamento","sysguard-test-consolidation.py",13,"unittest"),
     ("Comando versione","sysguard-test-version.py",10,"unittest"),
+    ("Identita operatore report","sysguard-test-report-operator.py",18,"unittest"),
+    ("Percorsi report operatore","sysguard-test-report-operator-path.py",22,"unittest"),
+    ("Privilegi e pubblicazione operatore","sysguard-test-report-operator-publish.py",23,"unittest"),
+    ("Archivio dettagli scanner","sysguard-test-detail-store.py",24,"unittest"),
+    ("Riepiloghi dettagli scanner","sysguard-test-detail-summary.py",21,"unittest"),
+    ("Manifest release","sysguard-test-release-manifests.py",6,"unittest"),
 ]
 OPTIONAL=("Schema JSON (sviluppo)","sysguard-test-report-schema.py",10,"schema")
 

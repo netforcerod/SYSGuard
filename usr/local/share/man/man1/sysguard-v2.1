@@ -1,4 +1,4 @@
-.TH SYSGUARD-V2 1 "21 dicembre 2026" "SYSGuard 2.4.2" "Manuale dell'amministratore"
+.TH SYSGUARD-V2 1 "22 dicembre 2026" "SYSGuard 2.4.3" "Manuale dell'amministratore"
 .SH NOME
 sysguard-v2 \- orchestratore modulare di audit di sicurezza Linux
 .SH SINTASSI
@@ -128,6 +128,13 @@ Richiede
 Il formato predefinito è txt. Report ammessi soltanto per i comandi
 di audit. Consultare
 .BR sysguard-report (7).
+.TP
+.BI \-\-report-as= root|operator
+Root (predefinito) conserva destinazioni amministrative assolute.
+Operator richiede un account sudo non privilegiato verificabile e
+.BR \-\-report= FILE .
+Ammette percorsi relativi alla directory corrente fisica; pubblicazione
+con privilegi ridotti e permessi 0600. Nessuna sovrascrittura.
 .SH PRIVILEGI
 Gli audit e le operazioni di manutenzione richiedono root.
 La diagnostica può essere eseguita senza root; i dati privati possono
@@ -170,6 +177,7 @@ Lock operativo comune.
 sysguard-v2 \-\-version
 sysguard-v2 \-\-doctor
 sudo sysguard-v2 \-\-offline \-\-report
+sudo sysguard-v2 \-\-offline \-\-report-as=operator \-\-report=./audit.txt
 sudo sysguard-v2 \-\-vulnerabilities-all \-\-report \-\-report-format=json
 sudo sysguard-v2 \-\-list-aide-profiles \-\-verbose
 .fi

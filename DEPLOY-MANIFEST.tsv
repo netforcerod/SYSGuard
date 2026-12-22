@@ -11,6 +11,8 @@ usr/local/lib/sysguard/sysguard-config-preflight.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-config.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-console.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-correlate.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-detail-store.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-detail-summary.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-lynis-config.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-lynis-log-normalize.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-oval-coverage.py	0644	helper Python
@@ -20,6 +22,7 @@ usr/local/lib/sysguard/sysguard-report-combined.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-report-model.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-report-offline.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-report-online.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-report-operator.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-report-publish-cli.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-report-publisher.py	0644	helper Python
 usr/local/lib/sysguard/sysguard-report-render.py	0644	helper Python

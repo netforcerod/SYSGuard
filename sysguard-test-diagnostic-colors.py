@@ -40,7 +40,7 @@ class DiagnosticsTests(unittest.TestCase):
     def test_platform_colors(self):
         rc,out,err=self.platform()
         self.assertEqual(rc,1);self.assertEqual(err,"")
-        self.assertIn(ESC+"[35mSYSGuard v2.4.2 - diagnostica piattaforma"+ESC+"[0m",out)
+        self.assertIn(ESC+"[35mSYSGuard v2.4.3 - diagnostica piattaforma"+ESC+"[0m",out)
         self.assertIn(ESC+"[32mBash",out)
         self.assertIn(ESC+"[38;5;208mAIDE",out)
         self.assertIn(ESC+"[38;5;208mAWK",out)

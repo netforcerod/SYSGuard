@@ -35,6 +35,9 @@ class GateTests(unittest.TestCase):
     def test_report_completion(self):
         for mode in ("--offline","--check","--lynis","--rkhunter","--debsecan","--oval","--vulnerabilities","--vulnerabilities-all"):
             self.assertEqual(set(self.complete(mode,"--report-format=")),{"--report-format=txt","--report-format=json"})
+    def test_report_as_completion(self):
+        for mode in ("--offline","--check","--lynis","--rkhunter","--debsecan","--oval","--vulnerabilities","--vulnerabilities-all"):
+            self.assertEqual(set(self.complete(mode,"--report-as=")),{"--report-as=root","--report-as=operator"})
     def test_report_completion_diagnostics(self):
         for mode in ("--doctor","--config-check","--init","--rkhunter-propupd","--list-aide-profiles"):
             self.assertEqual(self.complete(mode,"--report"),[])

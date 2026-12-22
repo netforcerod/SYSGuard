@@ -1,4 +1,4 @@
-# SYSGuard v2.4.2 — Guida utente
+# SYSGuard v2.4.3 — Guida utente
 
 ## Audit e diagnostica
 Piattaforme obiettivo x86_64: Debian 12/13; Ubuntu 22.04/24.04/26.04 LTS.
@@ -80,8 +80,35 @@ sudo sysguard-v2 --vulnerabilities-all --report=/var/log/audit-sysguard.txt --co
 TXT default, JSON schema_version=1. Destinazione predefinita
 /var/log/sysguard/reports/ (0700); file root:root 0600, nessuna sovrascrittura;
 destinazioni esplicite assolute, genitori esistenti e affidabili, niente symlink.
+Prima di acquisire il lock o avviare scanner viene verificata la destinazione:
+un nome esplicito già esistente o una directory non affidabile interrompono
+l'audit (codice 1) senza creare report. Per la destinazione gestita, eventuali
+directory mancanti sono create solo al momento della pubblicazione.
+Il preflight è di sola lettura: non riserva il nome e non garantisce la
+scrittura futura (es. filesystem pieno o collisione sopravvenuta).
+La pubblicazione finale ripete i controlli e non sovrascrive mai.
+Modalità root predefinita (anche esplicita con --report-as=root).
+Per salvare un report nella propria directory come operatore:
+```bash
+sudo sysguard-v2 --offline --report-as=operator --report=./audit.txt
+sudo sysguard-v2 --check --report-as=operator --report="$HOME/audit.json" --report-format=json
+```
+Richiede account sudo non privilegiato verificabile e nome esplicito.
+Il percorso è assoluto o relativo alla cwd fisica; non vengono create
+directory. Nessun symlink, gruppo/altri non possono scrivere nelle
+directory antenate; proprietario root o operatore. Il processo dedicato
+rinuncia ai privilegi prima di accedere alla destinazione. File 0600
+dell'operatore. Richiede O_TMPFILE e procfs compatibili; nessun fallback.
+Per altri dettagli vedere REPORT-OPERATORE.md.
 Console, TXT e JSON derivano dallo stesso snapshot; dettaglio nel log
-/var/log/sysguard-v2.log. Log e report senza escape ANSI. Le metriche ignote
+/var/log/sysguard-v2.log. Per debsecan, OVAL e correlazione, il log
+principale riporta i riepiloghi e i percorsi degli archivi privati in
+/var/log/sysguard/details/<UUID>/ (directory 0700, file 0600).
+Consultare tali file come amministratore: non sono copiati nella home
+dell'operatore. La correlazione archivia anche le CVE solo debsecan.
+Log principale e report senza escape ANSI; gli output nativi archiviati
+sono evidenze grezze. Nessuna cancellazione automatica dei dettagli.
+Le metriche ignote
 non diventano zero. Stati distinguono OK, WARNING, ERROR, SKIPPED,
 NOT_APPLICABLE, NOT_REQUESTED, NOT_RUN e attendibilita con riserva.
 Il conteggio procedure avviate e distinto da controlli OK.

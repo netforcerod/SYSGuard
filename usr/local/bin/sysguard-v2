@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# SYSGuard v2.4.2
+# SYSGuard v2.4.3
 # Debian / Ubuntu - AIDE / rkhunter / debsecan / OVAL / Lynis
 #
 
 set -uo pipefail
 
-VERSION="2.4.2"
+VERSION="2.4.3"
 
 # Console only. Disabled until main resolves the requested policy.
 COLOR_STDOUT=0
@@ -17,6 +17,7 @@ REPORT_ONLINE=0
 REPORT_REQUESTED=0
 REPORT_DEST=""
 REPORT_FORMAT=txt
+REPORT_AS=root
 REPORT_SNAPSHOT=""
 
 # ============================================================
@@ -37,6 +38,7 @@ DB_STATUS=""
 OVAL_DETAILS=""
 OVAL_REPORT=""
 OVAL_STATUS=""
+DETAIL_RUN=""
 DEBSECAN_CLASSIFIER="/usr/local/lib/sysguard/debsecan-classifier.py"
 LYNIS="/usr/sbin/lynis"
 
@@ -323,7 +325,7 @@ release_lock() {
 
 cleanup() {
     local rc=$?
-    local f diagnostic message
+    local f diagnostic message publish_action=publish
     local audit_rc="$rc" report_data="" report_ready=0 cleanup_state=OK lock_state=NOT_VERIFIED
 
     trap - EXIT
@@ -362,7 +364,8 @@ cleanup() {
 
     if [[ "${REPORT_REQUESTED:-0}" == 1 ]]; then
         if [[ "$lock_state" == NOT_VERIFIED ]] && (( rc == 0 || rc == 10 )); then rc=1; fi
-        if (( report_ready == 1 )) && printf '%s' "$report_data" | python_helper sysguard-report-publish-cli.py publish "${REPORT_DEST:-}" "${REPORT_FORMAT:-txt}" "$audit_rc" "$rc" "$cleanup_state" "$lock_state"; then
+        if [[ "${REPORT_AS:-root}" == operator ]]; then publish_action=publish-operator; fi
+        if (( report_ready == 1 )) && printf '%s' "$report_data" | python_helper sysguard-report-publish-cli.py "$publish_action" "${REPORT_DEST:-}" "${REPORT_FORMAT:-txt}" "$audit_rc" "$rc" "$cleanup_state" "$lock_state"; then
             :
         else
             printf '[ERROR] Report richiesto non pubblicato o esito di pubblicazione non confermato.\n' >&2
@@ -1113,8 +1116,46 @@ rkhunter_propupd() {
 # ============================================================
 
 
+# Root-owned detail store, shared by all vulnerability modules of this audit.
+detail_begin() {
+    local run
+    if [[ -n "${DETAIL_RUN:-}" ]]; then return 0; fi
+    if ! run="$(python_helper sysguard-detail-store.py create)" ||
+            [[ ! "$run" =~ ^[0-9a-f]{32}$ ]]; then
+        return 1
+    fi
+    DETAIL_RUN="$run"
+    info "Archivio dettagli vulnerabilita: ID $DETAIL_RUN"
+}
+
+detail_archive() {
+    local name="$1" source="$2" archived
+    if ! archived="$(python_helper sysguard-detail-store.py save "$DETAIL_RUN" "$name" "$source")" ||
+            [[ "$archived" != /* || "$archived" == *$'\n'* ]]; then
+        return 1
+    fi
+    info "Dettagli $name: $archived"
+}
+
+detail_summary() {
+    local kind="$1" source="$2" compact
+    new_temp || return 1
+    compact="$REPLY"
+    if ! python_helper sysguard-detail-summary.py "$kind" < "$source" > "$compact"; then
+        return 1
+    fi
+    log_display "$compact"
+}
+
+detail_record() {
+    local name="$1" kind="$2" source="$3" failed=0
+    detail_archive "$name" "$source" || failed=1
+    detail_summary "$kind" "$source" || failed=1
+    return "$failed"
+}
+
 debsecan_check() {
-    local output analysis_output ignore_output append_output
+    local output analysis_output ignore_output evidence_rc=0
     local rc analysis_rc suite
     local expected_ignored actual_ignored
 
@@ -1157,6 +1198,10 @@ debsecan_check() {
 
     info "Suite Debian rilevata: $suite"
     info "Modalità: --only-fixed"
+    if ! detail_begin; then
+        result_error "debsecan: archivio dettagli non disponibile; scansione non avviata."
+        return 0
+    fi
     info "Consultazione Debian Security Tracker..."
 
     new_temp || {
@@ -1171,7 +1216,10 @@ debsecan_check() {
     rc=$?
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
 
-    log_append "$output"
+    if ! detail_record debsecan-raw.log debsecan-raw "$output"; then
+        result_error "debsecan: archiviazione o riepilogo falliti (codice motore $rc)."
+        return 0
+    fi
 
     if (( rc != 0 )); then
         result_error "debsecan: errore durante la scansione (codice $rc)."
@@ -1203,7 +1251,14 @@ debsecan_check() {
     analysis_rc=$?
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$analysis_rc"; fi
 
-    log_display "$analysis_output"
+    detail_record debsecan-analysis.log debsecan-analysis "$analysis_output" || evidence_rc=1
+    if [[ -e "$ignore_output" || -L "$ignore_output" ]]; then
+        detail_archive debsecan-ignore.log "$ignore_output" || evidence_rc=1
+    fi
+    if (( evidence_rc )); then
+        result_error "debsecan: archiviazione o riepilogo falliti (codice classificatore $analysis_rc)."
+        return 0
+    fi
 
     if (( analysis_rc == 0 || analysis_rc == 10 )); then
 
@@ -1267,32 +1322,7 @@ debsecan_check() {
             report_online_metrics debsecan "$analysis_output"
         fi
         if [[ -s "$ignore_output" ]]; then
-
-            # Never truncate the validated classifier snapshot needed by the correlator.
-            new_temp || { result_error "File temporaneo registrazione IGNORE non disponibile."; return 0; }
-            append_output="$REPLY"
-            if ! run_logged "$append_output" \
-                /usr/bin/python3 - "$ignore_output" "$LOG_FILE" <<'PY'
-import os
-import sys
-import shutil
-
-source = sys.argv[1]
-destination = sys.argv[2]
-
-with open(source, "rb") as src:
-    with open(destination, "ab") as dst:
-        shutil.copyfileobj(src, dst)
-        dst.flush()
-        os.fsync(dst.fileno())
-PY
-            then
-                result_error "Impossibile registrare i dettagli IGNORE nel log."
-                return 0
-            fi
-
-            info "Dettagli IGNORE registrati nel log."
-
+            info "Dettagli IGNORE registrati nell'archivio."
         fi
 
     fi
@@ -1680,12 +1710,16 @@ python_helper() {
 }
 
 oval_check() {
-    local output details rc
+    local output details rc evidence_rc=0
     local -a options=()
     OVAL_DETAILS=""
     OVAL_REPORT=""
     OVAL_STATUS=""
     section_heading "CONTROLLO VULNERABILITA' CON OPENSCAP OVAL" 0
+    if ! detail_begin; then
+        result_error "OVAL: archivio dettagli non disponibile; scansione non avviata."
+        return 0
+    fi
     new_temp || { result_error "File temporaneo OVAL non disponibile."; return 0; }
     output="$REPLY"
     new_temp || { result_error "File dettagli OVAL non disponibile."; return 0; }
@@ -1694,9 +1728,15 @@ oval_check() {
         options+=(--allow-debian-feed-time-anomaly)
     fi
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
-    run_logged "$output" python_helper sysguard-oval.py --scan --details-output "$details" "${options[@]}"
+    python_helper sysguard-oval.py --scan --details-output "$details" "${options[@]}" > "$output" 2>&1
     rc=$?
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$rc"; fi
+    detail_record oval-scan.log oval "$output" || evidence_rc=1
+    detail_archive oval-details.jsonl "$details" || evidence_rc=1
+    if (( evidence_rc )); then
+        result_error "OVAL: archiviazione o riepilogo falliti (codice motore $rc)."
+        return 0
+    fi
     if (( rc == 11 || rc == 12 )); then
         if (( ! ALLOW_DEBIAN_TIME_COMPAT )); then
             result_error "OVAL: eccezione temporale non autorizzata."
@@ -1736,14 +1776,23 @@ correlate_checks() {
         fi
         return 0
     fi
+    if ! detail_begin; then
+        result_error "Correlazione: archivio dettagli non disponibile."
+        return 0
+    fi
     new_temp || { result_error "File temporaneo correlazione non disponibile."; return 0; }
     output="$REPLY"
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
-    run_logged "$output" python_helper sysguard-correlate.py \
+    python_helper sysguard-correlate.py \
         --debsecan "$DB_RAW" --debsecan-report "$DB_REPORT" --debsecan-exit "$DB_STATUS" \
-        --oval-jsonl "$OVAL_DETAILS" --oval-log "$OVAL_REPORT" --oval-exit "$OVAL_STATUS"
+        --oval-jsonl "$OVAL_DETAILS" --oval-log "$OVAL_REPORT" --oval-exit "$OVAL_STATUS" \
+        --show-all > "$output" 2>&1
     rc=$?
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$rc"; fi
+    if ! detail_record correlation.log correlation "$output"; then
+        result_error "Correlazione: archiviazione o riepilogo falliti (codice correlatore $rc)."
+        return 0
+    fi
     if (( rc == 0 || rc == 10 )); then
         if (( (DB_STATUS == 10 || OVAL_STATUS == 10 || OVAL_STATUS == 12) != (rc == 10) )); then
             result_error "Correlazione: codice incoerente con gli esiti dei motori."
@@ -2221,7 +2270,8 @@ Comandi:
 
 Report TXT/JSON (solo comandi audit):
   --report                      Salva in /var/log/sysguard/reports/
-  --report=/percorso/file         Destinazione assoluta, mai sovrascritta
+  --report=/percorso/file         Destinazione esplicita, mai sovrascritta
+  --report-as=root|operator       Root (default) o operatore sudo; operator richiede --report=FILE
   --report-format=txt|json        Opzionale (default txt); richiede --report
 
 Log:
@@ -2282,9 +2332,9 @@ main() {
         printf 'SYSGuard v%s\n' "$VERSION"
         return $?
     fi
-    local rc=0 color_mode=auto color_seen=0 arg report_format_seen=0
+    local rc=0 color_mode=auto color_seen=0 arg report_format_seen=0 report_as_seen=0
     local -a forwarded=()
-    REPORT_REQUESTED=0 REPORT_DEST="" REPORT_FORMAT=txt REPORT_SNAPSHOT=""
+    REPORT_REQUESTED=0 REPORT_DEST="" REPORT_FORMAT=txt REPORT_AS=root REPORT_SNAPSHOT=""
     COLOR_STDOUT=0
     COLOR_STDERR=0
     COLOR_ORANGE=93
@@ -2316,6 +2366,15 @@ main() {
                     if [[ -z "$REPORT_DEST" ]]; then printf '[ERROR] Percorso report vuoto.\n' >&2; return 2; fi
                 fi
                 ;;
+            --report-as=root|--report-as=operator)
+                if (( report_as_seen )); then printf '[ERROR] Modalita report duplicata.\n' >&2; return 2; fi
+                report_as_seen=1
+                REPORT_AS="${arg#--report-as=}"
+                ;;
+            --report-as|--report-as=*)
+                printf '[ERROR] Usare --report-as=root|operator.\n' >&2
+                return 2
+                ;;
             --report-format=txt|--report-format=json)
                 if (( report_format_seen )); then printf '[ERROR] Formato report duplicato.\n' >&2; return 2; fi
                 report_format_seen=1
@@ -2332,12 +2391,24 @@ main() {
         printf '[ERROR] --report-format richiede --report.\n' >&2
         return 2
     fi
+    if (( report_as_seen && ! REPORT_REQUESTED )); then
+        printf '[ERROR] --report-as richiede --report.\n' >&2
+        return 2
+    fi
+    if [[ "$REPORT_AS" == operator && -z "$REPORT_DEST" ]]; then
+        printf '[ERROR] Modalita operatore richiede --report=FILE.\n' >&2
+        return 2
+    fi
     if (( REPORT_REQUESTED )); then
         case "$command" in
             --check|--offline|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all) ;;
             *) printf '[ERROR] --report applicabile solo agli audit.\n' >&2; return 2 ;;
         esac
-        python_helper sysguard-report-publish-cli.py validate "$REPORT_DEST" || return 2
+        if [[ "$REPORT_AS" == operator ]]; then
+            python_helper sysguard-report-publish-cli.py validate-operator "$REPORT_DEST" || return 2
+        else
+            python_helper sysguard-report-publish-cli.py validate "$REPORT_DEST" || return 2
+        fi
     fi
     set -- "$command" "${forwarded[@]}"
     case "$color_mode" in
@@ -2395,6 +2466,24 @@ main() {
         *) printf '[ERROR] Comando non riconosciuto.\n' >&2; usage; return 2 ;;
     esac
     require_root
+    # Destination validation is read-only and happens before lock, log or scanner.
+    # The final publisher must still perform all safety and no-replace checks.
+    if (( REPORT_REQUESTED )); then
+        local destination_ok=0 normalized=""
+        if [[ "$REPORT_AS" == operator ]]; then
+            if normalized="$(python_helper sysguard-report-publish-cli.py preflight-operator "$REPORT_DEST")" &&
+                    [[ "$normalized" == /* ]]; then
+                REPORT_DEST="$normalized"
+                destination_ok=1
+            fi
+        elif python_helper sysguard-report-publish-cli.py preflight "$REPORT_DEST"; then
+            destination_ok=1
+        fi
+        if (( ! destination_ok )); then
+            printf '[ERROR] Preflight destinazione report fallito; nessuno scanner avviato.\n' >&2
+            return 1
+        fi
+    fi
     acquire_lock || return 1
     trap cleanup EXIT
     init_log

@@ -29,6 +29,59 @@ class PublisherTests(unittest.TestCase):
         return P["publish_at"](self.report,self.fd,self.owner,self.group,dest)
     def clean(self):
         self.assertEqual(list(self.root.rglob(".sysguard-report-*.tmp")),[])
+    def preflight(self,dest="/report.txt"):
+        return P["preflight_at"](self.fd,self.owner,self.group,dest)
+    def test_preflight_valid_no_write(self):
+        self.preflight()
+        self.assertEqual(list(self.root.iterdir()),[])
+    def test_preflight_existing_entries(self):
+        for kind in ("file","directory","symlink","dangling","hardlink"):
+            with self.subTest(kind=kind):
+                target=self.root/kind
+                if kind=="file": target.write_text("original")
+                elif kind=="directory": target.mkdir()
+                elif kind=="symlink": target.symlink_to("file")
+                elif kind=="dangling": target.symlink_to("missing")
+                else: os.link(self.root/"file",target)
+                with self.assertRaisesRegex(Error,"gia esistente"):
+                    self.preflight("/"+kind)
+        self.assertEqual((self.root/"file").read_text(),"original")
+        self.assertEqual((self.root/"file").stat().st_nlink,2)
+        self.clean()
+    def test_preflight_invalid_paths(self):
+        for path in ("relative","/","/a/../report","/a//report","/report\n.txt"):
+            with self.subTest(path=path),self.assertRaises(Error):
+                self.preflight(path)
+    def test_preflight_missing_parent(self):
+        with self.assertRaises(Error): self.preflight("/missing/report.txt")
+        self.assertFalse((self.root/"missing").exists())
+    def test_preflight_parent_symlink(self):
+        (self.root/"real").mkdir()
+        (self.root/"alias").symlink_to("real",target_is_directory=True)
+        with self.assertRaises(Error): self.preflight("/alias/report.txt")
+        self.assertEqual(list((self.root/"real").iterdir()),[])
+    def test_preflight_untrusted_parent(self):
+        (self.root/"unsafe").mkdir(); (self.root/"unsafe").chmod(0o777)
+        with self.assertRaises(Error): self.preflight("/unsafe/report.txt")
+    def test_preflight_denied_effective_access(self):
+        with patch.object(os,"access",return_value=False):
+            with self.assertRaisesRegex(Error,"non scrivibile"): self.preflight()
+        self.assertEqual(list(self.root.iterdir()),[])
+    def test_preflight_managed_missing_suffix(self):
+        self.managed_parent()
+        self.preflight(None)
+        self.assertFalse((self.root/"var/log/sysguard").exists())
+    def test_preflight_managed_insecure(self):
+        self.managed_parent()
+        p=self.root/"var/log/sysguard/reports"; p.mkdir(parents=True); p.chmod(0o755)
+        with self.assertRaises(Error): self.preflight(None)
+        self.assertEqual(stat.S_IMODE(p.stat().st_mode),0o755)
+    def test_preflight_collision_after_check(self):
+        self.preflight()
+        (self.root/"report.txt").write_text("late")
+        with self.assertRaisesRegex(Error,"gia esistente"): self.publish()
+        self.assertEqual((self.root/"report.txt").read_text(),"late")
+        self.clean()
     def test_exact_content(self):
         self.assertEqual(self.publish(),"/report.txt")
         self.assertEqual((self.root/"report.txt").read_bytes(),self.plain)

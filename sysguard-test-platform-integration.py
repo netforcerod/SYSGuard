@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory() as d:
     check("Helper mancante: errore esplicito", r.returncode == 1 and "non disponibile" in r.stderr)
     check("Argomento aggiuntivo rifiutato", bash(script, "--doctor", "extra").returncode == 2)
     r = bash(script, "--help")
-    check("Help: entrambe le opzioni e nuova versione", r.returncode == 0 and all(x in r.stdout for x in ("--system-info", "--doctor")) and r.stdout.splitlines()[0:1] == ["SYSGuard v2.4.2"])
+    check("Help: entrambe le opzioni e nuova versione", r.returncode == 0 and all(x in r.stdout for x in ("--system-info", "--doctor")) and r.stdout.splitlines()[0:1] == ["SYSGuard v2.4.3"])
     check("Opzione sconosciuta rifiutata", bash(script, "--inesistente").returncode == 2)
     for opt in ("--check", "--offline", "--init", "--update", "--compare", "--promote", "--rkhunter-propupd", "--rkhunter", "--debsecan", "--vulnerabilities", "--vulnerabilities-all", "--oval", "--lynis"):
         check(opt + " conserva percorso protetto", bash(script, opt).returncode == 77)

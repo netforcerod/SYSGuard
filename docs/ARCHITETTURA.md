@@ -9,8 +9,10 @@
   disponibili non equivalgono a zero. La correlazione non esclude segnalazioni.
 - Dati operativi: separati dal codice. Profili, configurazioni, log, report,
   database AIDE e lock non appartengono al repository.
+- Pubblicazione operatore: processi dedicati non privilegiati per preflight
+  e scrittura; archivio dettagli scanner privato e distinto dal report.
 
-`DEPLOY-MANIFEST.tsv` elenca i 26 file runtime e i modi di destinazione;
+`DEPLOY-MANIFEST.tsv` elenca i 29 file runtime e i modi di destinazione;
 `MAN-DEPLOY.tsv` elenca le quattro pagine man. Gli altri file sono sorgenti
 di test, fixture o documentazione, non payload di installazione.
 Il validatore Lynis AWK storico è un riferimento separato da preservare se
