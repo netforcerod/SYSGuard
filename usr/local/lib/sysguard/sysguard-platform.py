@@ -200,7 +200,7 @@ def main():
     if args.backend:
         print(backend or "none")
         return 0
-    emit("title", "SYSGuard v2.4.3 - diagnostica piattaforma")
+    emit("title", "SYSGuard v2.4.4 - diagnostica piattaforma")
     print(f"Sistema: {data.get('PRETTY_NAME') or data['ID']}")
     print(f"ID: {data['ID']}")
     print(f"Versione: {data.get('VERSION_ID') or '-'}")

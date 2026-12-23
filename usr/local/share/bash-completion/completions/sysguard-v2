@@ -50,6 +50,13 @@ _sysguard_v2()
             --check|--offline|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all)
                 config_options+=(--report --report= --report-format=txt --report-format=json --report-as=root --report-as=operator) ;;
         esac
+        if [[ "${COMP_WORDS[1]}" == --doctor ]]; then
+            local seen_plan=0 i
+            for ((i=2; i<COMP_CWORD; i++)); do
+                if [[ "${COMP_WORDS[i]}" == --plan ]]; then seen_plan=1; fi
+            done
+            if (( ! seen_plan )); then config_options+=(--plan); fi
+        fi
         if [[ "$cur" == --color=* ]]; then
             config_options=(--color=auto --color=always --color=never)
         fi

@@ -1,4 +1,4 @@
-# SYSGuard v2.4.3 — Guida utente
+# SYSGuard v2.4.4 — Guida utente
 
 ## Audit e diagnostica
 Piattaforme obiettivo x86_64: Debian 12/13; Ubuntu 22.04/24.04/26.04 LTS.
@@ -7,6 +7,10 @@ Il nome del comando rimane sysguard-v2. Con --help si vede la sintassi.
 o accesso alle configurazioni; non ammette altre opzioni.
 --system-info identifica piattaforma/backend; --doctor verifica disponibilita
 dei moduli; --config-check risolve configurazioni e metadati senza audit.
+--doctor --plan propone verifiche o interventi consultivi usando soltanto
+evidenze e metadati locali di APT/dpkg: non installa, aggiorna o ripara.
+I moduli mancanti possono essere SKIPPED, mai OK; un perimetro senza
+scansioni eseguibili non puo concludersi positivamente.
 --check esegue audit generale, --offline esclude vulnerabilita online;
 --rkhunter e --lynis eseguono i singoli scanner.
 --vulnerabilities usa debsecan su Debian e OVAL su Ubuntu (OVAL su Debian
@@ -18,9 +22,15 @@ o --vulnerabilities-all; l'esito con riserva resta esplicito, non certificato.
 La correlazione per CVE non implica equivalenza tra pacchetti o snapshot.
 
 ## Configurazione
-CLI > /usr/local/etc/sysguard/sysguard.conf (facoltativo) > default compatibile.
-File INI di esempio (da predisporre consapevolmente come root, non creato
-dall'upgrade):
+Gli esempi si riferiscono al pacchetto Debian: /etc/sysguard,
+/usr/lib/sysguard e /usr/bin/sysguard-v2. Nel layout manuale precedente
+i percorsi equivalenti sono /usr/local/etc/sysguard,
+/usr/local/lib/sysguard e /usr/local/bin/sysguard-v2. Non esiste
+fallback automatico al layout precedente; i dati in /var/lib/sysguard
+mantengono i percorsi originali. Per installazioni nuove o migrazioni
+consultare la documentazione packaging.
+CLI > /etc/sysguard/sysguard.conf (facoltativo) > default compatibile.
+File INI di esempio (da predisporre o revisionare consapevolmente come root):
 
 ```ini
 [aide]
@@ -31,7 +41,7 @@ config=default
 profile=default
 ```
 
-AIDE legacy usa /usr/local/etc/sysguard/aide-sysguard-v2.conf e il database
+AIDE legacy usa /etc/sysguard/aide-sysguard-v2.conf e il database
 storico. rkhunter e Lynis usano le proprie configurazioni native, senza
 riscriverle. Le opzioni esplicite dopo il comando sono --conf-aide=legacy|PATH,
 --conf-rkhunter=default|PATH, --conf-lynis=default|PATH. PATH assoluto e
@@ -39,6 +49,40 @@ canonico, configurazione affidabile, non scrivibile da utenti non autorizzati;
 preflight richiesto per i profili espliciti. Non tutte le opzioni sono
 applicabili a tutti i comandi: consultare --help. --config-check non equivale
 alla convalida nativa completa e non avvia scanner.
+
+## Prima installazione AIDE (pacchetto Debian)
+
+Il pacchetto installa tre conffile: `sysguard.conf`, `aide-sysguard-v2.conf`
+e `debsecan.whitelist` in /etc/sysguard. Il primo puo contenere solo
+commenti. In assenza di una selezione centrale o CLI AIDE usa sempre
+il default interno `legacy`: non cerca automaticamente un file
+alternativo e non effettua fallback a /etc/aide/aide.conf.
+Il file AIDE legacy fornito dal pacchetto e un modello da revisionare:
+controlla /etc/, /usr/bin/ e /usr/sbin/ con R+sha256, non tutto l'host.
+Una configurazione personalizzata esistente va conservata e valutata.
+
+Su una prima installazione senza baseline, verificare proprietà, tipo,
+permessi e assenza di symlink dei percorsi preesistenti; solo dopo
+predisporre le eventuali directory mancanti /var/lib/sysguard e
+/var/lib/sysguard/aide con proprietà root:root e modo 0700.
+Non cambiare in massa permessi o database preesistenti.
+
+Dopo revisione del perimetro e dello stato iniziale del sistema:
+
+```bash
+sudo sysguard-v2 --config-check
+sudo aide --config=/etc/sysguard/aide-sysguard-v2.conf --config-check
+sudo sysguard-v2 --init
+# Esaminare e verificare il candidato e lo stato del filesystem.
+sudo sysguard-v2 --promote
+sudo sysguard-v2 --offline
+```
+
+La prima promozione richiede conferma esplicita, non dimostra l'integrità
+iniziale dell'host. Con una baseline esistente usare il ciclo update,
+compare e promote soltanto dopo revisione delle differenze.
+Non usare init/promote per nascondere segnalazioni o aggiornare una
+baseline senza indagine.
 
 ## AIDE multiprofilo
 Ogni profilo alternativo ha database indipendente:
@@ -56,7 +100,7 @@ report_url=stdout
 /etc/ R
 ```
 
-Salvare in un file .conf affidabile, ad esempio in /usr/local/etc/sysguard/,
+Salvare in un file .conf affidabile, ad esempio in /etc/sysguard/,
 root-owned con permessi restrittivi. Il sottoinsieme non ammette macro,
 include o URI remoti. Verificare sempre il preflight e la configurazione.
 --init crea un candidato, --update crea un candidato aggiornato,
@@ -69,7 +113,7 @@ dichiara dati non verificabili, rc10 e suggerisce di ripetere come root.
 
 ## Presentazione e report
 --color=auto|always|never; auto considera TTY, TERM e NO_COLOR.
-Verde OK, giallo brillante warning, rosso errore, magenta titoli, arancione
+Verde OK, giallo brillante warning, rosso errore, ciano titoli, arancione
 riserva/salto dove supportato (fallback giallo). Stato sempre testuale.
 Esempi di utilizzo:
 ```bash

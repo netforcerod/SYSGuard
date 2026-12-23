@@ -16,6 +16,11 @@ ADDED = {LIB + name for name in (
     "sysguard-detail-store.py", "sysguard-detail-summary.py",
     "sysguard-report-operator.py")}
 V242 = runpy.run_path(str(ROOT / "deploy/deploy-v242.py"))
+V243 = runpy.run_path(str(ROOT / "deploy/deploy-v243.py"))
+DEV_ADDED = {LIB + name for name in (
+    "sysguard-dependencies.py", "sysguard-dependency-probe.py", "sysguard-doctor.py",
+    "sysguard-dependency-plan.py", "sysguard-audit-dependencies.py",
+    "sysguard-repair-plan.py", "sysguard-package-metadata.py")}
 
 
 def manifest(name, header):
@@ -50,16 +55,16 @@ def hashes(name):
 
 class ReleaseManifestTests(unittest.TestCase):
     def setUp(self):
-        self.runtime = manifest("DEPLOY-MANIFEST.tsv", ["path", "mode", "role"])
+        self.runtime = manifest("DEV-DEPLOY-MANIFEST.tsv", ["path", "mode", "role"])
         self.manuals = manifest("MAN-DEPLOY.tsv", ["path", "mode"])
-        self.target = hashes("PAYLOAD.sha256")
+        self.target = hashes("DEV-PAYLOAD.sha256")
         self.target_man = hashes("MAN-PAYLOAD.sha256")
 
     def test_runtime_inventory(self):
         helpers = {str(p.relative_to(ROOT)) for p in (ROOT / LIB).glob("*.py")
                    if not p.name.startswith("sysguard-test-")}
         self.assertEqual(set(self.runtime), helpers | {CLI, COMPLETION})
-        self.assertEqual(len(self.runtime), 29)
+        self.assertEqual(len(self.runtime), 36)
         self.assertEqual({p for p, m in self.runtime.items() if m == "0755"},
                          {CLI, LIB + "debsecan-classifier.py"})
 
@@ -82,20 +87,23 @@ class ReleaseManifestTests(unittest.TestCase):
     def test_target_manuals(self):
         self.verify_payload(self.manuals, self.target_man)
 
-    def test_base_matches_v242(self):
+    def test_base_matches_v243(self):
         base = hashes("BASE-PAYLOAD.sha256")
         base_man = hashes("BASE-MAN-PAYLOAD.sha256")
-        self.assertEqual(base, V242["TARGET_RUNTIME"])
-        self.assertEqual(base_man, {p: m[1] for p, m in V242["NEW"].items() if p.startswith(MAN)})
-        self.assertEqual(set(self.target) - set(base), ADDED)
-        self.assertEqual(set(base) - set(self.target), set())
+        self.assertEqual(base | base_man, V243["TARGET_RUNTIME"])
+        self.assertEqual(set(base) - set(V242["TARGET_RUNTIME"]), ADDED)
+        stable = hashes("PAYLOAD.sha256")
+        self.assertEqual(stable, self.target)
+        self.assertEqual(manifest("DEPLOY-MANIFEST.tsv", ["path", "mode", "role"]), self.runtime)
+        self.assertEqual(set(stable) - set(base), DEV_ADDED)
+        self.assertEqual(set(base) - set(stable), set())
         self.assertEqual(set(base_man), set(self.target_man))
 
     def test_version_consistency(self):
         proc = subprocess.run(["/bin/bash", str(ROOT / CLI), "--version"], capture_output=True, text=True)
-        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "SYSGuard v2.4.3\n", ""))
+        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "SYSGuard v2.4.4\n", ""))
         for path in self.manuals:
-            self.assertIn('"SYSGuard 2.4.3"', (ROOT / path).read_text().splitlines()[0])
+            self.assertIn('"SYSGuard 2.4.4"', (ROOT / path).read_text().splitlines()[0])
 
 
 if __name__ == "__main__":

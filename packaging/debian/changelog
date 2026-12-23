@@ -1,0 +1,28 @@
+sysguard (2.4.4-2) unstable; urgency=medium
+
+  * Clarify first-installation AIDE defaults and explicit database lifecycle.
+  * Documentation-only packaging revision; application remains 2.4.4.
+
+ -- Rodolfo Greco (NetForce) <maintainer@sysguard.dev>  Wed, 23 Dec 2026 00:00:00 +0000
+
+sysguard (2.4.4-1) unstable; urgency=medium
+
+  * First stable native Debian binary package.
+  * Dependency preflight and advisory Doctor plan.
+  * Preserve operational state; no automatic migration or repair.
+
+ -- Rodolfo Greco (NetForce) <maintainer@sysguard.dev>  Tue, 22 Dec 2026 00:00:00 +0000
+
+sysguard (2.4.4~rc2-1) unstable; urgency=medium
+
+  * Correct offline TLS evidence for lazily loaded indexed CA stores.
+
+ -- Rodolfo Greco (NetForce) <packaging-lab@example.invalid>  Tue, 22 Dec 2026 00:00:00 +0000
+
+sysguard (2.4.4~rc1-1) unstable; urgency=medium
+
+  * Candidate for local packaging tests; no official release.
+  * Separate native package layout from the previous manual installation.
+  * Advisory Doctor, read-only dependency preflight and optional scanners.
+
+ -- Rodolfo Greco (NetForce) <packaging-lab@example.invalid>  Tue, 22 Dec 2026 00:00:00 +0000

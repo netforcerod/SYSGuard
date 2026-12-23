@@ -31,7 +31,18 @@ REQUIRED=[
     ("Privilegi e pubblicazione operatore","sysguard-test-report-operator-publish.py",23,"unittest"),
     ("Archivio dettagli scanner","sysguard-test-detail-store.py",24,"unittest"),
     ("Riepiloghi dettagli scanner","sysguard-test-detail-summary.py",21,"unittest"),
-    ("Manifest release","sysguard-test-release-manifests.py",6,"unittest"),
+    ("Manifest sviluppo e base release","sysguard-test-release-manifests.py",6,"unittest"),
+    ("Contratto dipendenze","dependency-lab/test-dependencies.py",31,"unittest"),
+    ("Probe dipendenze","dependency-lab/test-dependency-probe.py",39,"unittest"),
+    ("Doctor","dependency-lab/test-doctor-lab.py",33,"unittest"),
+    ("Preflight dipendenze (contratto)","dependency-lab/test-dependency-plan.py",36,"unittest"),
+    ("Raccolta dipendenze audit","dependency-lab/test-audit-dependencies.py",28,"unittest"),
+    ("Dispatch preflight dipendenze","dependency-lab/test-audit-dependency-dispatch.py",14,"unittest"),
+    ("Contratto piano risoluzione","dependency-lab/test-repair-plan.py",26,"unittest"),
+    ("Metadati locali pacchetti","dependency-lab/test-package-metadata.py",36,"unittest"),
+    ("Doctor piano consultivo","dependency-lab/test-doctor-plan.py",17,"unittest"),
+    ("Proiezione payload Debian","packaging/test-layout.py",17,"unittest"),
+    ("Pacchetto Debian","packaging/test-deb.py",18,"unittest"),
 ]
 OPTIONAL=("Schema JSON (sviluppo)","sysguard-test-report-schema.py",10,"schema")
 
@@ -95,7 +106,7 @@ def main():
     else:
         schema_status="NOT_RUN (dipendenza sviluppo non disponibile)"
     print("="*60)
-    print("SYSGUARD - CONSOLIDAMENTO OFFLINE C5")
+    print("SYSGUARD - CONSOLIDAMENTO OFFLINE v2.4.4")
     print(f"GRUPPI SUPERATI: {sum(results)}/{len(REQUIRED)}")
     print(f"CASI IN GRUPPI SUPERATI: {passed}/{total}")
     print(f"GRUPPI FALLITI: {len(REQUIRED)-sum(results)}")

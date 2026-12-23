@@ -1,5 +1,13 @@
 # Architettura
 
+![SYSGuard architecture](assets/sysguard-architecture.svg)
+
+Il diagramma rappresenta la v2.4.4, non funzionalità future. Doctor/--plan
+è un percorso diagnostico separato, non uno scanner. La correlazione
+CVE è interna e richiede entrambi i risultati validi su Debian. I dati
+AIDE sono persistenti: solo operazioni esplicite gestiscono i candidati
+e ne confermano la promozione.
+
 - CLI Bash: orchestrazione, stato del ciclo di audit, gestione lock e log.
 - Helper Python: piattaforma, configurazioni, profili AIDE, classificazione
   debsecan, motore OVAL e correlazione, modello e pubblicazione dei report.
@@ -12,8 +20,14 @@
 - Pubblicazione operatore: processi dedicati non privilegiati per preflight
   e scrittura; archivio dettagli scanner privato e distinto dal report.
 
-`DEPLOY-MANIFEST.tsv` elenca i 29 file runtime e i modi di destinazione;
+`DEPLOY-MANIFEST.tsv` elenca i 36 file runtime e i modi di destinazione;
 `MAN-DEPLOY.tsv` elenca le quattro pagine man. Gli altri file sono sorgenti
 di test, fixture o documentazione, non payload di installazione.
 Il validatore Lynis AWK storico è un riferimento separato da preservare se
 già installato; la sua compatibilità deve essere verificata.
+
+Il pacchetto Debian proietta il payload verificato sui percorsi standard
+a build time e include il validatore AWK di riferimento; non legge una
+configurazione privata del manutentore. Doctor e preflight utilizzano
+un catalogo di requisiti, probe locali, policy di eligibility e un piano
+consultivo. Non eseguono il package manager per installare o riparare.

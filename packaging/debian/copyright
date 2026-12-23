@@ -1,0 +1,12 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: SYSGuard
+Source: https://github.com/netforcerod/SYSGuard
+
+Files: *
+Copyright: 2026 Rodolfo Greco (NetForce)
+License: GPL-3
+ SYSGuard is licensed under GNU General Public License version 3 only.
+ On Debian and Ubuntu systems the full text of the GNU GPL version 3
+ is available in /usr/share/common-licenses/GPL-3.
+ .
+ External scanners are separate projects, not bundled in this package.

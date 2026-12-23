@@ -143,7 +143,7 @@ class TestPreflight(unittest.TestCase):
     def test_help(self):
         r=self.cli("--help")
         self.assertEqual(r.returncode,0)
-        for token in ("2.4.3","--config-check","--conf-aide","Versione stabile."):
+        for token in ("2.4.4","--config-check","--conf-aide","Versione stabile."):
             self.assertIn(token,r.stdout)
 
     def test_doctor_combined_status(self):
@@ -157,9 +157,11 @@ class TestPreflight(unittest.TestCase):
             for conf, platform, expected in ((0,0,0),(0,10,10),(10,0,10),(1,10,1),(10,1,1),(2,0,2),(127,0,1)):
                 with self.subTest(conf=conf,platform=platform):
                     (helpers/"sysguard-config-preflight.py").write_text(f"raise SystemExit({conf})\n")
-                    (helpers/"sysguard-platform.py").write_text(f"raise SystemExit({platform})\n")
+                    (helpers/"sysguard-doctor.py").write_text(f"raise SystemExit({platform})\n")
                     r=subprocess.run(["/bin/bash",str(script),"--doctor"],capture_output=True,timeout=10)
                     self.assertEqual(r.returncode,expected)
+                    if conf != 2:
+                        self.assertIn(f"Esito Doctor: {expected}\n".encode(),r.stdout)
 
     def test_completion(self):
         completion=ROOT/"usr/local/share/bash-completion/completions/sysguard-v2"

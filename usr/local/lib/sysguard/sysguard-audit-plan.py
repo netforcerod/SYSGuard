@@ -142,9 +142,49 @@ def transport(p):
     return b"".join(x.encode("utf-8")+b"\0" for x in fields)
 
 
+def operational_transport(config, dependencies, backend):
+    """Fixed-width transport; dependency decisions are not scanner results."""
+    modules = {d.module: d for d in dependencies.decisions}
+    fields = [backend]
+    for name in ("aide", "rkhunter", "lynis", "debsecan", "oval"):
+        d = modules.get(name)
+        fields.extend((d.status, ", ".join(d.blockers), ", ".join(d.advisories))
+                      if d else ("NOT_REQUESTED", "", ""))
+    return transport(config) + b"".join(x.encode("utf-8") + b"\0" for x in fields)
+
+
+def operational(config, classifier, validator, *, dependency=None, read_release=None,
+                semantic_check=semantic):
+    if dependency is None:
+        dependency = runpy.run_path(str(HERE / "sysguard-audit-dependencies.py"))
+    platform_helper = dependency["P"]["P"]
+    backend = "none"
+    platform = ("", "", "")
+    if config.command in ("--check", "--debsecan", "--oval", "--vulnerabilities", "--vulnerabilities-all"):
+        try:
+            data = (read_release or platform_helper["read_release"])()
+            platform = (data["ID"], data.get("VERSION_ID", ""), data.get("VERSION_CODENAME", ""))
+            backend = dependency["D"]["TARGETS"].get(platform, "none")
+        except (ValueError, OSError, UnicodeError):
+            # Preserve independent offline modules on a combined audit.
+            backend = "error"
+    value, _ = dependency["collect"](
+        config.command, platform,
+        alternate_profiles=tuple(m.module for m in config.modules if m.mode == "path"),
+        internal_paths={"debsecan-classifier": classifier, "lynis-validator": validator})
+    if value.global_blockers:
+        details = list(value.global_blockers)
+        for d in value.decisions:
+            if d.blockers and d.module in {m.module for m in config.modules if m.mode == "path"}:
+                details.extend(d.blockers)
+        raise PlanError("Dipendenze preflight globale: " + ", ".join(details))
+    semantic_check(config)
+    return operational_transport(config, value, backend)
+
+
 def main(args):
     mode="json"
-    if args and args[0] in ("--validate","--transport"):
+    if args and args[0] in ("--validate","--transport","--operational-transport"):
         mode=args[0][2:]
         args=args[1:]
     try:
@@ -156,6 +196,13 @@ def main(args):
         if os.geteuid()!=0:
             print("[ERROR] Preflight operativo richiede root.",file=sys.stderr)
             return 1
+        if mode=="operational-transport":
+            if len(args) < 3 or not all(p.startswith("/") for p in args[:2]):
+                raise PlanError("Percorsi helper operativi non validi")
+            classifier, validator, *args = args
+            value=plan(args)
+            sys.stdout.buffer.write(operational(value, classifier, validator))
+            return 0
         value=plan(args)
         if mode=="transport":
             semantic(value)

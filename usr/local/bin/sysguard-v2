@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# SYSGuard v2.4.3
+# SYSGuard v2.4.4
 # Debian / Ubuntu - AIDE / rkhunter / debsecan / OVAL / Lynis
 #
 
 set -uo pipefail
 
-VERSION="2.4.3"
+VERSION="2.4.4"
 
 # Console only. Disabled until main resolves the requested policy.
 COLOR_STDOUT=0
@@ -63,6 +63,9 @@ LYNIS_CONF_SELECTED=""
 AIDE_POLICY=optional
 RKHUNTER_POLICY=optional
 LYNIS_POLICY=optional
+DEPENDENCY_READY=0
+DEPENDENCY_BACKEND=""
+declare -A DEPENDENCY_STATE=() DEPENDENCY_REASON=() DEPENDENCY_ADVISORY=()
 
 TMP_FILES=()
 REPLY=""
@@ -124,7 +127,7 @@ log() {
 # Presentation-only headings: retain the legacy log bytes and order.
 title_console() {
     if [[ "${COLOR_STDOUT:-0}" == 1 ]]; then
-        printf '\033[35m%s\033[0m\n' "$*" ||
+        printf '\033[36m%s\033[0m\n' "$*" ||
             logging_fatal "Visualizzazione messaggio fallita."
     else
         printf '%s\n' "$*" ||
@@ -899,7 +902,7 @@ rkhunter_config_metadata() {
     local script_path helper
     script_path="$(/usr/bin/readlink -f -- "${BASH_SOURCE[0]}")" || return 1
     helper="${script_path%/*}/../lib/sysguard/sysguard-rkhunter-config.py"
-    /usr/bin/python3 -I "$helper" "$1"
+    /usr/bin/python3 -I "$helper" "$@"
 }
 
 rkhunter_prepare_config() {
@@ -1363,7 +1366,7 @@ lynis_config_metadata() {
     local script_path helper
     script_path="$(/usr/bin/readlink -f -- "${BASH_SOURCE[0]}")" || return 1
     helper="${script_path%/*}/../lib/sysguard/sysguard-lynis-config.py"
-    /usr/bin/python3 -I "$helper" "$1"
+    /usr/bin/python3 -I "$helper" "$@"
 }
 
 lynis_new_private_file() {
@@ -1652,6 +1655,21 @@ module_dispatch() {
         esac
     fi
 
+    if [[ "${DEPENDENCY_READY:-0}" == 1 ]]; then
+        local key
+        case "$name" in
+            AIDE) key=aide ;; rkhunter) key=rkhunter ;; Lynis) key=lynis ;;
+            debsecan) key=debsecan ;; OpenSCAP) key=oval ;;
+            *) result_error "Modulo non riconosciuto nel piano dipendenze."; return 0 ;;
+        esac
+        case "${DEPENDENCY_STATE[$key]:-}" in
+            ELIGIBLE) ;;
+            SKIPPED) result_skipped "$name: dipendenze: ${DEPENDENCY_REASON[$key]}"; return 0 ;;
+            ERROR) result_error "$name: dipendenze: ${DEPENDENCY_REASON[$key]}"; return 0 ;;
+            *) result_error "$name: modulo non previsto dal piano dipendenze."; return 0 ;;
+        esac
+    fi
+
     # Solo percorsi di sistema espliciti, nessuna ricerca nel PATH.
     case "$name:$binary" in
         AIDE:/usr/bin/aide) alternate=/usr/sbin/aide ;;
@@ -1813,8 +1831,16 @@ correlate_checks() {
 vulnerability_dispatch() {
     local policy="$1" requested="${2:-auto}" backend
 
-    resolve_vulnerability_backend || return 0
-    backend="$REPLY"
+    if [[ "${DEPENDENCY_READY:-0}" == 1 ]]; then
+        backend="$DEPENDENCY_BACKEND"
+        if [[ "$backend" == error ]]; then
+            result_error "Impossibile determinare il backend vulnerabilita."
+            return 0
+        fi
+    else
+        resolve_vulnerability_backend || return 0
+        backend="$REPLY"
+    fi
     if [[ "${REPORT_ONLINE:-0}" == 1 ]]; then REPORT_BACKEND="$backend"; fi
     if (( ALLOW_DEBIAN_TIME_COMPAT )) && [[ "$backend" != debsecan ]]; then
         result_error "Compatibilita temporale OVAL ammessa soltanto su Debian 12/13."
@@ -1845,7 +1871,9 @@ vulnerability_dispatch() {
                 module_dispatch required OpenSCAP OSCAP oval_check
             fi ;;
         auto)
-            if [[ "$backend" == debsecan && ( -e "$DEBSECAN" || -L "$DEBSECAN" ) ]]; then
+            if [[ "$backend" == debsecan ]] &&
+                { { [[ "${DEPENDENCY_READY:-0}" == 1 ]] && [[ "${DEPENDENCY_STATE[debsecan]}" != NOT_REQUESTED ]]; } ||
+                  { [[ "${DEPENDENCY_READY:-0}" != 1 ]] && [[ -e "$DEBSECAN" || -L "$DEBSECAN" ]]; }; }; then
                 info "Backend vulnerabilita: debsecan (Debian)."
                 module_dispatch "$policy" debsecan DEBSECAN debsecan_check
             else
@@ -2119,14 +2147,15 @@ offline_check() {
 # ============================================================
 
 platform_diagnostics() {
-    local script_path helper
+    local script_path helper name="sysguard-platform.py"
+    if [[ "$1" == --doctor ]]; then name="sysguard-doctor.py"; fi
 
     if ! script_path="$(/usr/bin/readlink -f -- "${BASH_SOURCE[0]}")"; then
         printf '[ERROR] Impossibile identificare il percorso SYSGuard.\n' >&2
         return 1
     fi
 
-    helper="${script_path%/*}/../lib/sysguard/sysguard-platform.py"
+    helper="${script_path%/*}/../lib/sysguard/$name"
 
     if [[ ! -x /usr/bin/python3 || ! -f "$helper" || ! -r "$helper" ]]; then
         printf '[ERROR] Modulo diagnostico o interprete Python non disponibile: %s\n' "$helper" >&2
@@ -2134,9 +2163,9 @@ platform_diagnostics() {
     fi
 
     if [[ "$1" == --backend || ( "${COLOR_STDOUT:-0}" == 0 && "${COLOR_STDERR:-0}" == 0 ) ]]; then
-        /usr/bin/python3 -I "$helper" "$1"
+        /usr/bin/python3 -I "$helper" "$@"
     else
-        python_helper sysguard-console.py "$COLOR_STDOUT" "$COLOR_STDERR" "$COLOR_ORANGE" sysguard-platform.py "$1"
+        python_helper sysguard-console.py "$COLOR_STDOUT" "$COLOR_STDERR" "$COLOR_ORANGE" "$name" "$@"
     fi
 }
 
@@ -2174,7 +2203,7 @@ Uso:
   sysguard-v2 --oval [--allow-debian-feed-time-anomaly]
   sysguard-v2 --lynis
   sysguard-v2 --system-info
-  sysguard-v2 --doctor [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
+  sysguard-v2 --doctor [--plan] [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
   sysguard-v2 --config-check [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
   sysguard-v2 --list-aide-profiles [--verbose]
   sysguard-v2 --version
@@ -2250,6 +2279,7 @@ Comandi:
 
   --doctor
       Rileva le dipendenze disponibili e le versioni dei pacchetti.
+      --plan: propone verifiche consultive e consulta metadati locali APT/dpkg.
       Non richiede privilegi root e non modifica il sistema.
 
   --config-check
@@ -2284,15 +2314,20 @@ EOF
 # ============================================================
 
 load_audit_plan() {
-    local target rc i origin mode path policy name
+    local target diagnostic rc i origin mode path policy name state reason advisory key line
     local -a fields=()
     target="$(mktemp -- "$LOCK_DIR/plan.XXXXXXXX")" || return 1
     TMP_FILES+=("$target")
-    python_helper sysguard-audit-plan.py --transport "$@" > "$target"
+    diagnostic="$(mktemp -- "$LOCK_DIR/plan-diagnostic.XXXXXXXX")" || return 1
+    TMP_FILES+=("$diagnostic")
+    python_helper sysguard-audit-plan.py --operational-transport "$DEBSECAN_CLASSIFIER" "$LYNIS_VALIDATOR" "$@" > "$target" 2> "$diagnostic"
     rc=$?
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        log "$line"
+    done < "$diagnostic"
     (( rc == 0 )) || return "$rc"
     mapfile -d '' -t fields < "$target"
-    [[ "${#fields[@]}" == 14 && "${fields[0]}" == "$1" &&
+    [[ "${#fields[@]}" == 30 && "${fields[0]}" == "$1" &&
        ( "${fields[1]}" == 0 || "${fields[1]}" == 1 ) ]] || return 1
     ALLOW_DEBIAN_TIME_COMPAT="${fields[1]}"
     # Transport is structured data only; never evaluated as shell.
@@ -2317,6 +2352,29 @@ load_audit_plan() {
             info "Configurazione $name: origine=$origin modalita=$mode${path:+ file=$path}"
         fi
     done
+    DEPENDENCY_BACKEND="${fields[14]}"
+    case "$DEPENDENCY_BACKEND" in none|debsecan|oval|error) ;; *) return 1 ;; esac
+    local -a keys=(aide rkhunter lynis debsecan oval)
+    section_heading "PREFLIGHT DIPENDENZE AUDIT" 0
+    for i in 0 1 2 3 4; do
+        key="${keys[i]}"
+        state="${fields[15+3*i]}"
+        reason="${fields[16+3*i]}"
+        advisory="${fields[17+3*i]}"
+        case "$state" in
+            ELIGIBLE|NOT_REQUESTED) [[ -z "$reason" ]] || return 1 ;;
+            SKIPPED|ERROR) [[ -n "$reason" ]] || return 1 ;;
+            *) return 1 ;;
+        esac
+        DEPENDENCY_STATE[$key]="$state"
+        DEPENDENCY_REASON[$key]="$reason"
+        DEPENDENCY_ADVISORY[$key]="$advisory"
+        if [[ "$state" != NOT_REQUESTED ]]; then
+            info "$key: $state${reason:+ ($reason)}"
+            if [[ -n "$advisory" ]]; then info "$key: riserva diagnostica ($advisory)"; fi
+        fi
+    done
+    DEPENDENCY_READY=1
     return 0
 }
 
@@ -2445,14 +2503,45 @@ main() {
             ;;
         --doctor)
             shift
+            local arg plan_requested=0
+            local -a config_args=() doctor_args=(--doctor)
+            for arg in "$@"; do
+                if [[ "$arg" == --plan ]]; then
+                    if (( plan_requested )); then
+                        printf '[ERROR] Usare una sola opzione --plan.\n' >&2
+                        return 2
+                    fi
+                    plan_requested=1
+                    doctor_args+=(--plan)
+                else
+                    config_args+=("$arg")
+                fi
+            done
+            if [[ ! -f /usr/bin/python3 || ! -x /usr/bin/python3 ]] ||
+                ! /usr/bin/python3 -I -B -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)' >/dev/null 2>&1; then
+                printf '[ERROR] Python di sistema assente, non utilizzabile o inferiore a 3.10.\n' >&2
+                return 1
+            fi
             local config_rc=0 platform_rc=0
-            config_preflight "$@" || config_rc=$?
+            config_preflight "${config_args[@]}" || config_rc=$?
             if (( config_rc == 2 )); then return 2; fi
-            platform_diagnostics --doctor || platform_rc=$?
-            if (( config_rc != 0 && config_rc != 10 )); then return 1; fi
-            if (( platform_rc != 0 && platform_rc != 10 )); then return "$platform_rc"; fi
-            if (( config_rc == 10 || platform_rc == 10 )); then return 10; fi
-            return 0
+            platform_diagnostics "${doctor_args[@]}" || platform_rc=$?
+            local doctor_rc=0 doctor_color=32
+            if (( config_rc != 0 && config_rc != 10 )); then doctor_rc=1
+            elif (( platform_rc != 0 && platform_rc != 10 )); then doctor_rc="$platform_rc"
+            elif (( config_rc == 10 || platform_rc == 10 )); then doctor_rc=10
+            fi
+            case "$doctor_rc" in
+                0) doctor_color=32 ;;
+                10) doctor_color="$COLOR_ORANGE" ;;
+                *) doctor_color=31 ;;
+            esac
+            if (( COLOR_STDOUT )); then
+                printf '\033[%smEsito Doctor: %s\033[0m\n' "$doctor_color" "$doctor_rc"
+            else
+                printf 'Esito Doctor: %s\n' "$doctor_rc"
+            fi
+            return "$doctor_rc"
             ;;
         --system-info|--help|-h)
             if (( $# > 1 )); then return 2; fi
@@ -2461,11 +2550,24 @@ main() {
             return $?
             ;;
         --check|--offline|--init|--update|--compare|--promote|--rkhunter-propupd|--rkhunter|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis)
+            local core
+            for core in /bin/bash /usr/bin/python3 /usr/bin/flock /usr/bin/{date,cat,tee,mktemp,mkdir,stat,rm,chmod,cp,chown,mv,readlink}; do
+                if [[ ! -f "$core" || ! -x "$core" ]]; then
+                    printf '[ERROR] Dipendenza core non disponibile: %s; nessuno scanner avviato.\n' "$core" >&2
+                    return 1
+                fi
+            done
+            if ! /usr/bin/python3 -I -B -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)' >/dev/null 2>&1; then
+                printf '[ERROR] Python di sistema non utilizzabile o inferiore a 3.10.\n' >&2
+                return 1
+            fi
             python_helper sysguard-audit-plan.py --validate "$@" || return $?
             ;;
         *) printf '[ERROR] Comando non riconosciuto.\n' >&2; usage; return 2 ;;
     esac
     require_root
+    # Align bare utility invocation with fixed-path dependency probes.
+    export PATH="/usr/bin:/bin:/usr/sbin:/sbin"
     # Destination validation is read-only and happens before lock, log or scanner.
     # The final publisher must still perform all safety and no-replace checks.
     if (( REPORT_REQUESTED )); then

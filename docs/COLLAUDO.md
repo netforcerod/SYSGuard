@@ -7,13 +7,13 @@ python3 -I sysguard-run-consolidation.py
 python3 -I test-manuals.py --require-render
 ```
 
-Il gate di regressione verifica 23 gruppi, 1638 casi cumulativi (gruppi sovrapposti,
+Il gate di regressione verifica 34 gruppi, 1933 casi cumulativi (gruppi sovrapposti,
 non test unici), più 10 casi opzionali dello schema JSON se jsonschema è
 disponibile. Il secondo verifica quattro manuali, copertura CLI e rendering
 nativo. I test usano fixture sintetiche e directory temporanee private;
 non eseguono scanner reali né installazioni. I test manifest verificano
 copertura, modi dichiarati e hash dei payload, coerenza versione e
-base v2.4.2; non sostituiscono il collaudo del deploy. Il workflow CI rende
+base v2.4.3; non sostituiscono il collaudo del deploy. Il workflow CI rende
 obbligatorie anche le dipendenze di sviluppo e il rendering.
 
 Prima di un rilascio rimangono separati: regressione integrale, matrice
@@ -63,3 +63,45 @@ vulnerabilità. Nessun log operativo privato è incluso nel repository.
 Il perimetro di audit reale e deploy della v2.4.3 è NetForce Debian 12;
 i container delle altre piattaforme hanno verificato il gate offline.
 La verifica schema JSON è di sviluppo, non una dipendenza runtime.
+
+## v2.4.4 — matrice candidati e gate F1
+
+| Perimetro | Evidenza | Esito |
+|---|---|---|
+| RC1 Debian 12 | Installazione minimale e completa, offline/online, upgrade, remove, purge, guardia preinst | PASS |
+| RC1 migrazione Debian 12 | Configurazioni, inventario, AIDE legacy e multiprofilo, rollback | PASS |
+| RC1 interruzioni controllate | Due checkpoint, prima di installazione e prima del ripristino configurazioni | PASS |
+| RC2 Debian 12/13 | Preflight completo, audit container offline e online | PASS |
+| RC2 Ubuntu 22.04/24.04/26.04 | Preflight completo, audit container offline e online | PASS |
+| RC2 F1 offline | Gate locale 34/34, 1933/1933 cumulativi, schema PASS; operatore NetForce rc0 | PASS |
+
+Esiti operativi comunicati dall'operatore. I collaudi RC1 di migrazione
+non simulano una transazione dpkg interrotta da perdita di alimentazione.
+Le verifiche minimali RC2 Debian vanno registrate separatamente; non
+dedotte dagli audit completi. I collaudi del pacchetto definitivo e
+la migrazione reale NetForce sono passaggi distinti dal gate RC2.
+
+Nel laboratorio rkhunter su alcune immagini Debian/Ubuntu ha rifiutato
+WEB_CMD="/bin/false"; dopo verifica esplicita è stato rimosso soltanto
+il quoting della direttiva (WEB_CMD=/bin/false), esclusivamente nella
+configurazione di laboratorio. Su Debian 13 è stata necessaria anche
+la disponibilità del percorso adduser previsto dalla configurazione.
+SYSGuard non corregge automaticamente configurazioni native.
+Su Ubuntu 22.04 RC2 riconosce le CA indicizzate locali senza accesso
+alla rete; il test TLS operativo resta distinto dal preflight.
+
+### Fasi F — pacchetto definitivo e NetForce
+
+| Perimetro | Evidenza | Esito |
+|---|---|---|
+| Code freeze | Gate e manuali su NetForce, rc0 | PASS |
+| Pacchetto 2.4.4-1 | Build, upgrade da RC2, preflight, audit offline/online container Debian 12 | PASS |
+| Migrazione reale Debian 12 | Backup verificato, installazione dpkg, configurazioni e dati AIDE preservati | PASS |
+| Audit finale NetForce | Offline 10, online 10, validatore Lynis V01, JSON, lock, temporanei | PASS |
+| Rollback NetForce | Procedura preparata e preflight post-migrazione; non eseguito | PASS (preflight) |
+
+Risultati comunicati dall'operatore, codice finale 0. Le verifiche
+minimali RC2 Debian e del definitivo -1 non sono state confermate
+esplicitamente nei risultati condivisi. Il pacchetto -2, distinto
+dal precedente, contiene aggiornamenti documentali, senza variazioni
+delle funzionalità. Il suo collaudo è separato.

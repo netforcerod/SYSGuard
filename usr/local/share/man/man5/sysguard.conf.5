@@ -1,12 +1,13 @@
-.TH SYSGUARD.CONF 5 "22 dicembre 2026" "SYSGuard 2.4.3" "Manuale dell'amministratore"
+.TH SYSGUARD.CONF 5 "22 dicembre 2026" "SYSGuard 2.4.4" "Manuale dell'amministratore"
 .SH NOME
 sysguard.conf \- selezione centralizzata delle configurazioni SYSGuard
 .SH DESCRIZIONE
 Il file facoltativo
 .I /usr/local/etc/sysguard/sysguard.conf
 permette di selezionare le configurazioni degli strumenti senza
-specificarle a ogni esecuzione. Non viene creato automaticamente.
-L'assenza del file mantiene il comportamento compatibile.
+specificarle a ogni esecuzione. Il pacchetto Debian fornisce un modello
+con selezioni commentate; l'assenza del file o di una sezione mantiene
+il default interno del modulo.
 .SH PRECEDENZA
 .nf
 1. Opzione esplicita CLI del modulo
@@ -41,7 +42,10 @@ alternativo conforme al contratto descritto in
 .BR sysguard-aide (7).
 Legacy seleziona
 .IR /usr/local/etc/sysguard/aide-sysguard-v2.conf .
-Non è previsto il valore default per AIDE.
+È il default interno se non è indicata una selezione, non una ricerca
+automatica del file. Non è previsto il valore default per AIDE e non
+si effettua fallback alla configurazione nativa /etc/aide/aide.conf.
+Un percorso alternativo richiede il contratto multiprofilo.
 .TP
 .B [rkhunter]
 Chiave config: default oppure percorso assoluto della configurazione.

@@ -5,6 +5,7 @@ import runpy
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parent
@@ -22,6 +23,8 @@ require_root() { echo ROOT; }
 acquire_lock() { echo LOCK; }
 cleanup() { :; }
 init_log() { echo LOG; }
+section_heading() { :; }
+log_only() { :; }
 info() { :; }
 log() { :; }
 ok() { :; }
@@ -34,7 +37,7 @@ summary() { :; }
 python_helper() {
     case "$2" in
       --validate) echo VALIDATE; return 0 ;;
-      --transport)
+      --operational-transport)
         [[ "$FAIL" != yes ]] || return 1
         cat -- "$PLAN"
         ;;
@@ -61,7 +64,10 @@ main "$@"
             script=root/"mock.sh"
             plan=root/"plan"
             script.write_text(source+mock)
-            plan.write_bytes(M["transport"](M["AuditPlan"](command,feed,"available",tuple(modules))))
+            config=M["AuditPlan"](command,feed,"available",tuple(modules))
+            decisions=[SimpleNamespace(module=mod,status="ELIGIBLE",blockers=(),advisories=())
+                       for mod in ("aide","rkhunter","lynis","debsecan","oval")]
+            plan.write_bytes(M["operational_transport"](config,SimpleNamespace(decisions=decisions),"debsecan"))
             env=dict(os.environ,CASE=d,PLAN=str(plan),FAIL="yes" if fail else "no",**(env_extra or {}))
             r=subprocess.run(["/bin/bash",str(script),command],env=env,capture_output=True,text=True,timeout=10)
             return r.returncode,r.stdout,r.stderr

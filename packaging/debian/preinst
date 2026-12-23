@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+case "${1:-}" in
+    install|upgrade)
+        if [ -e /usr/local/bin/sysguard-v2 ] || [ -L /usr/local/bin/sysguard-v2 ]; then
+            printf '%s\n' 'SYSGuard: installazione manuale rilevata in /usr/local/bin/sysguard-v2.' \
+                'Migrazione esplicita richiesta; nessun file locale e stato modificato.' >&2
+            exit 1
+        fi
+        ;;
+esac
+exit 0
