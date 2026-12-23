@@ -8,7 +8,8 @@ non certifica la sicurezza del sistema.
 
 Versione **v2.4.4**. Il pacchetto nativo Debian `sysguard_2.4.4-2_all.deb`
 separa il software dalle configurazioni e dai dati operativi.
-Per installazioni nuove consultare [packaging](packaging/README.md).
+Per le nuove installazioni è disponibile il repository APT ufficiale
+`https://deb.sysguard.dev`.
 Per migrare da una precedente installazione manuale in /usr/local,
 seguire una procedura esplicita di backup, migrazione e rollback:
 il pacchetto rifiuta la presenza della precedente CLI.
@@ -37,6 +38,28 @@ Collaudi v2.4.4: RC2 con audit offline e online reali nei container delle
 cinque piattaforme; migrazione e rollback RC1 in laboratorio Debian 12.
 Gate offline 34 gruppi, 1933 casi cumulativi, schema JSON separato.
 I container non replicano un audit di un host completo.
+
+## Installazione
+
+Repository APT ufficiale: `https://deb.sysguard.dev`.
+
+- [Guida installazione APT (Italiano)](docs/INSTALLATION-APT.it.md)
+- [APT installation guide (English)](docs/INSTALLATION-APT.md)
+- [Installazione alternativa e packaging](packaging/README.md)
+- [Release ufficiali GitHub](https://github.com/netforcerod/SYSGuard/releases)
+
+Dopo aver configurato e verificato il repository seguendo la guida:
+
+```bash
+sudo apt update
+sudo apt install --no-install-recommends sysguard
+sysguard-v2 --version
+sudo sysguard-v2 --doctor --plan
+```
+
+L'installazione APT minimale è stata collaudata sulle cinque piattaforme
+obiettivo amd64. Gli scanner restano opzionali e nessuna baseline AIDE
+attendibile viene creata automaticamente.
 
 ## Utilizzo (dopo installazione verificata)
 
