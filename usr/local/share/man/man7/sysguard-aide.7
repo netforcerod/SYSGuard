@@ -1,4 +1,4 @@
-.TH SYSGUARD-AIDE 7 "22 dicembre 2026" "SYSGuard 2.4.3" "Manuale dell'amministratore"
+.TH SYSGUARD-AIDE 7 "22 dicembre 2026" "SYSGuard 2.4.4" "Manuale dell'amministratore"
 .SH NOME
 sysguard-aide \- ciclo di vita delle baseline AIDE e gestione multiprofilo
 .SH DESCRIZIONE
@@ -12,9 +12,32 @@ Baseline:
 .IR /var/lib/sysguard/aide/aide-custom-v2.db .
 Candidato: stesso nome con suffisso .out.
 .PP
+Il profilo legacy è il default interno di SYSGuard, anche se il
+file centrale non contiene una selezione per AIDE. Non è selezionato
+per semplice esistenza del file e non effettua fallback verso
+.IR /etc/aide/aide.conf .
 Usare
 .B \-\-conf-aide=legacy
 per selezionarlo esplicitamente.
+.PP
+Il pacchetto Debian fornisce un modello iniziale: copre /etc/,
+/usr/bin/ e /usr/sbin/ con R+sha256, non l'intero filesystem.
+L'amministratore deve revisionare regole, percorsi e configurazione
+prima di inizializzare il database. Installare il pacchetto non
+crea né promuove alcuna baseline.
+.PP
+Per una prima installazione, verificare e predisporre le directory
+dati mancanti /var/lib/sysguard e /var/lib/sysguard/aide come root,
+modo 0700, senza modificare percorsi preesistenti non verificati.
+Controllare la configurazione con
+.B \-\-config-check
+e la validazione nativa AIDE; eseguire
+.B \-\-init
+solo dopo revisione dello stato iniziale. Esaminare il candidato e
+confermare
+.B \-\-promote
+prima di eseguire un audit. Non usare questa sequenza per sanare
+rilievi già presenti o sostituire una baseline esistente.
 .SH PROFILI ALTERNATIVI
 Ogni profilo dispone di una directory dedicata sotto
 .IR /var/lib/sysguard/aide-profiles/ .

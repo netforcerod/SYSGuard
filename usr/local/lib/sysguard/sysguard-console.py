@@ -3,8 +3,8 @@ from pathlib import Path
 import runpy
 import sys
 
-ALLOWED={"sysguard-platform.py","sysguard-config-preflight.py","sysguard-aide-inventory.py"}
-COLORS={"ok":"32","warning":"93","error":"31","title":"35"}
+ALLOWED={"sysguard-platform.py","sysguard-config-preflight.py","sysguard-aide-inventory.py","sysguard-doctor.py"}
+COLORS={"ok":"32","warning":"93","error":"31","title":"36"}
 
 def renderer(stdout, stderr, orange):
     def emit(kind, *args, file=None, sep=" ", end="\n", flush=False):
@@ -27,6 +27,9 @@ def main(args):
     # --backend is machine-readable (and never dispatched here).
     if name=="sysguard-platform.py" and rest not in (["--system-info"],["--doctor"]):
         print("[ERROR] Renderer non applicabile alla diagnostica richiesta.",file=sys.stderr)
+        return 2
+    if name=="sysguard-doctor.py" and rest not in (["--doctor"],["--doctor","--plan"]):
+        print("[ERROR] Invocazione Doctor non valida.",file=sys.stderr)
         return 2
     target=Path(__file__).with_name(name)
     if not target.is_file():

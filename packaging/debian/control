@@ -1,0 +1,14 @@
+Package: sysguard
+Version: 2.4.4-2
+Architecture: all
+Section: admin
+Priority: optional
+Maintainer: Rodolfo Greco (NetForce) <maintainer@sysguard.dev>
+Depends: bash, python3 (>= 3.10), coreutils, util-linux, apt, dpkg, sed, grep, mawk | gawk
+Recommends: ca-certificates
+Suggests: aide, rkhunter, lynis, debsecan, python3-apt, openscap-scanner | libopenscap8
+Homepage: https://github.com/netforcerod/SYSGuard
+Description: modular Linux security audit orchestrator
+ Coordinates optional native scanners and reports coverage, findings,
+ operational errors and feed reliability. Provides read-only diagnostic
+ and advisory dependency planning. Does not certify system security.

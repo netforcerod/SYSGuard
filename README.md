@@ -6,9 +6,18 @@ SYSGuard coordina strumenti di audit Linux già esistenti, centralizzando selezi
 diagnostica, esiti, attendibilità e report. Non sostituisce gli scanner nativi e
 non certifica la sicurezza del sistema.
 
-Versione stabile **v2.4.3**. Aggiornamento incrementale e rollback dalla
-v2.4.2 verificati su Debian 12 NetForce; non è un installer generico per
-sistemi nuovi. Consultare la procedura e i requisiti prima di procedere.
+Versione **v2.4.4**. Il pacchetto nativo Debian `sysguard_2.4.4-2_all.deb`
+separa il software dalle configurazioni e dai dati operativi.
+Per installazioni nuove consultare [packaging](packaging/README.md).
+Per migrare da una precedente installazione manuale in /usr/local,
+seguire una procedura esplicita di backup, migrazione e rollback:
+il pacchetto rifiuta la presenza della precedente CLI.
+
+## Architettura
+
+![SYSGuard architecture — core, native scanners, evidence and reporting](docs/assets/sysguard-architecture.svg)
+
+[Approfondimento architetturale](docs/ARCHITETTURA.md).
 
 ## Funzionalità
 
@@ -19,19 +28,22 @@ sistemi nuovi. Consultare la procedura e i requisiti prima di procedere.
 - Diagnostica piattaforma, preflight configurazioni, lock e pulizia.
 - Report console, TXT e JSON schema 1; preflight destinazione e pubblicazione opzionale come operatore sudo.
 - Log principale compatto per vulnerabilità e archivi analitici privati per audit.
+- Doctor consultivo (`--doctor --plan`), preflight delle dipendenze e moduli opzionali.
+- Pacchetto Debian con dipendenze essenziali, suggerimenti opzionali e conffile.
 - Quattro pagine di manuale in italiano.
 
 Piattaforme obiettivo x86_64: Debian 12/13; Ubuntu 22.04/24.04/26.04 LTS.
-Collaudi v2.4.3: regressione offline (23 gruppi, 1638 casi cumulativi)
-su tutte e cinque le piattaforme; audit reali e aggiornamento/rollback
-su Debian 12 NetForce. I container non replicano un audit di un host completo.
+Collaudi v2.4.4: RC2 con audit offline e online reali nei container delle
+cinque piattaforme; migrazione e rollback RC1 in laboratorio Debian 12.
+Gate offline 34 gruppi, 1933 casi cumulativi, schema JSON separato.
+I container non replicano un audit di un host completo.
 
 ## Utilizzo (dopo installazione verificata)
 
 ```bash
 sysguard-v2 --version
 sysguard-v2 --help
-sudo sysguard-v2 --doctor
+sudo sysguard-v2 --doctor --plan
 sudo sysguard-v2 --offline --report
 sudo sysguard-v2 --vulnerabilities-all --report --report-format=json
 # Usare un nome nuovo nella propria directory privata:

@@ -40,7 +40,7 @@ class DiagnosticsTests(unittest.TestCase):
     def test_platform_colors(self):
         rc,out,err=self.platform()
         self.assertEqual(rc,1);self.assertEqual(err,"")
-        self.assertIn(ESC+"[35mSYSGuard v2.4.3 - diagnostica piattaforma"+ESC+"[0m",out)
+        self.assertIn(ESC+"[36mSYSGuard v2.4.4 - diagnostica piattaforma"+ESC+"[0m",out)
         self.assertIn(ESC+"[32mBash",out)
         self.assertIn(ESC+"[38;5;208mAIDE",out)
         self.assertIn(ESC+"[38;5;208mAWK",out)
@@ -59,9 +59,9 @@ class DiagnosticsTests(unittest.TestCase):
             return capture(lambda:m["preflight"]([],reader=read))
         rc,out,_=run(True)
         self.assertEqual(rc,1)
-        self.assertIn(ESC+"[35m=== CONFIGURAZIONI",out)
-        self.assertIn(ESC+"[38;5;208maide",out)
-        self.assertIn(ESC+"[31mrkhunter",out)
+        self.assertIn(ESC+"[36m=== CONFIGURAZIONI",out)
+        self.assertIn(ESC+"[38;5;208mAIDE_CONTRACT_PENDING",out)
+        self.assertIn(ESC+"[31mINVALID_PATH",out)
         self.assertIn("\nlynis ",out)
         self.assertEqual(ANSI.sub("",out),run(False)[1])
     def test_config_columns_all_origins(self):
@@ -79,6 +79,10 @@ class DiagnosticsTests(unittest.TestCase):
             self.assertTrue(all(line.index("Percorso:")==rows[0].index("origine=") for line in paths))
             for column in ("origine=","modalita=","stato="):
                 self.assertEqual(len({line.index(column) for line in rows}),1,column)
+            if enabled:
+                self.assertIn("stato="+ESC+"[32mMETADATA_OK"+ESC+"[0m",out)
+                self.assertIn("\n"+rows[0].split("stato=")[0]+"stato=",out)
+                self.assertIn(rows[2]+"\n",out)
             self.assertRegex(rows[0],r"origine=default +modalita=legacy +stato=METADATA_OK$")
             self.assertRegex(rows[1],r"origine=central +modalita=path +stato=METADATA_OK$")
             self.assertRegex(rows[2],r"origine=cli +modalita=native +stato=NATIVE_DELEGATED$")
@@ -144,7 +148,7 @@ class DiagnosticsTests(unittest.TestCase):
         a=subprocess.run(["/bin/bash",str(CLI),"--system-info","--color=always"],capture_output=True,text=True)
         b=subprocess.run(["/bin/bash",str(CLI),"--system-info","--color=never"],capture_output=True,text=True)
         self.assertEqual(a.returncode,b.returncode)
-        self.assertIn(ESC+"[35m",a.stdout)
+        self.assertIn(ESC+"[36m",a.stdout)
         self.assertEqual(ANSI.sub("",a.stdout),b.stdout)
         self.assertNotIn(ESC,b.stdout)
     def test_cli_inventory_invalid_colored_stderr(self):

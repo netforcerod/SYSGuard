@@ -1,4 +1,4 @@
-.TH SYSGUARD-V2 1 "22 dicembre 2026" "SYSGuard 2.4.3" "Manuale dell'amministratore"
+.TH SYSGUARD-V2 1 "22 dicembre 2026" "SYSGuard 2.4.4" "Manuale dell'amministratore"
 .SH NOME
 sysguard-v2 \- orchestratore modulare di audit di sicurezza Linux
 .SH SINTASSI
@@ -71,6 +71,10 @@ Identifica sistema e backend previsto.
 .B \-\-doctor
 Verifica disponibilità e versioni dei moduli, oltre al preflight
 delle configurazioni. Non esegue scanner.
+.TP
+.B \-\-plan
+Solo con \-\-doctor: piano consultivo basato sulle evidenze e sui
+metadati locali di APT/dpkg; nessuna installazione o riparazione.
 .TP
 .B \-\-config-check
 Verifica risoluzione e metadati delle configurazioni.

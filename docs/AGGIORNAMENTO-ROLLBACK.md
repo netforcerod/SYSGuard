@@ -1,7 +1,11 @@
 # Aggiornamento e rollback
 
-La release v2.4.3 contiene i manifest runtime e man. I manifest BASE
-documentano la v2.4.2. L’helper v242 rimane esclusivamente storico;
+I manifest PAYLOAD e MAN-PAYLOAD documentano v2.4.4 nel layout manuale;
+i manifest BASE documentano v2.4.3. Per il pacchetto Debian si applica
+la proiezione verificata descritta in packaging/README.md.
+Le procedure v242 e v243 seguenti sono storiche, non applicabili
+alla migrazione al pacchetto Debian.
+I manifest BASE della vecchia release v2.4.3 sono conservati nel relativo tag. L’helper v242 rimane esclusivamente storico;
 non usarlo per installare la v2.4.3. La procedura specifica v243 è stata
 verificata su NetForce Debian 12; non usarla fuori dal perimetro previsto.
 Non copiare ricorsivamente l’albero usr/ nel sistema operativo.
@@ -18,7 +22,34 @@ Mai aggiornare baseline o proprietà rkhunter automaticamente.
 Il rollback del codice non annulla modifiche ai dati dell'operatore.
 
 Le impronte PAYLOAD.sha256 e MAN-PAYLOAD.sha256 documentano questa revisione;
-BASE-PAYLOAD.sha256 e BASE-MAN-PAYLOAD.sha256 documentano la v2.4.2.
+BASE-PAYLOAD.sha256 e BASE-MAN-PAYLOAD.sha256 documentano la v2.4.3.
+
+## Migrazione al pacchetto Debian v2.4.4
+
+La migrazione da v2.4.3 manuale al layout Debian è stata collaudata su
+NetForce (Debian 12); non è automatizzata dal pacchetto. Il preinst
+rifiuta una CLI manuale ancora presente in /usr/local.
+Non aggirare questa verifica.
+
+Prima di qualsiasi intervento sospendere audit concorrenti e schedulazioni,
+inventariare e verificare il payload precedente, creare un backup protetto
+di software, configurazioni e dati operativi e predisporre un rollback
+specifico. Verificare anche la provenienza del pacchetto e le destinazioni
+del nuovo layout. Trasferire le configurazioni necessarie da
+/usr/local/etc/sysguard a /etc/sysguard conservando contenuto e permessi;
+non sovrascrivere configurazioni esistenti senza confronto.
+Rimuovere dal layout manuale soltanto i file riconosciuti e già salvati,
+quindi installare il pacchetto. Verificare risoluzione della CLI, versione,
+integrità, Doctor, profili AIDE esistenti e audit offline/online.
+Conservare il backup e non aggiornare automaticamente alcuna baseline.
+In caso di errore verificare lo stato di dpkg e il journal prima di agire.
+
+La revisione Debian 2.4.4-2 modifica solo la documentazione distribuita:
+la versione applicativa resta 2.4.4. L'upgrade da -1 non richiede una
+nuova migrazione da /usr/local. Conservare il pacchetto -1 verificato;
+un eventuale rollback vincolato a -1 richiede prima il ritorno esplicito
+a quella revisione e le relative verifiche di integrità. Non riutilizzare
+un helper di rollback su una versione diversa da quella prevista.
 
 ## Procedura v2.4.2 -> v2.4.3
 

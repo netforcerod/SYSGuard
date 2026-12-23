@@ -130,7 +130,8 @@ def preflight(args, central=CENTRAL, reader=read_checked):
         kind=("ok" if status=="METADATA_OK" else "error" if status=="INVALID_PATH" or
               (status=="UNVERIFIED_ACCESS" and os.geteuid()==0) else
               "reserve" if status in ("AIDE_CONTRACT_PENDING","UNVERIFIED_ACCESS","UNKNOWN") else "plain")
-        emit(kind, f"{s.module:<10} origine={s.origin:<7} modalita={s.mode:<7} stato={status}")
+        emit("plain", f"{s.module:<10} origine={s.origin:<7} modalita={s.mode:<7} stato=",end="")
+        emit(kind,status)
         if s.path:
             print(" " * 11 + "Percorso: " + ascii(s.path))
     print("METADATA_OK: verifica limitata a percorso, proprietario, permessi e tipo.")

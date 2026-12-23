@@ -1,5 +1,28 @@
 # Changelog
 
+## v2.4.4 — 22 dicembre 2026
+
+- Inventario delle dipendenze essenziali e opzionali, con evidenze
+  distinte da risultati di audit; preflight per il perimetro richiesto.
+- Doctor consultivo con `--plan`: usa evidenze e metadati APT/dpkg locali,
+  senza installazioni, aggiornamenti, riparazioni o modifiche automatiche.
+- Verifica locale delle CA TLS, inclusi store indicizzati con caricamento
+  differito. Nessuna connessione o riduzione delle verifiche TLS.
+- Pacchetto Debian nativo: percorsi standard, conffile, scanner suggeriti
+  e protezione dalla sovrapposizione con la CLI manuale in /usr/local.
+  Dati operativi, lock, log e profili AIDE restano nei percorsi esistenti.
+- Ciano per i titoli diagnostici e di audit; colori semantici invariati.
+- RC2: audit reali offline/online in tutte le cinque piattaforme obiettivo.
+  RC1: ciclo di vita pacchetto, migrazione e rollback in laboratorio;
+  queste prove non attestano un audit completo su host o VM.
+- Manuali, guida, contratto packaging e manifest allineati; motori di
+  scansione invariati rispetto alla RC2.
+- Migrazione reale NetForce completata; audit offline e online con avvisi,
+  nessun errore operativo, report validati, baseline preservate.
+- Revisione Debian -2: chiarisce prima installazione AIDE e configurazioni
+  predefinite, senza modifiche applicative; diagramma architetturale SVG.
+
+
 ## v2.4.3 — 22 dicembre 2026
 
 - Preflight di sola lettura della destinazione report prima del lock e degli

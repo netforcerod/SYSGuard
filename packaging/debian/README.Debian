@@ -1,0 +1,48 @@
+SYSGuard 2.4.4 - pacchetto Debian.
+
+Installazione nuova: verificare provenienza e hash, consultare i manuali.
+Per un'installazione manuale preesistente in /usr/local predisporre
+prima una migrazione e un rollback verificati. Il preinst rifiuta la
+presenza della CLI manuale; non sposta ne elimina file locali. Non
+aggirare il controllo. La migrazione RC1 e stata collaudata in un
+laboratorio controllato, non costituisce un installer automatico.
+
+Comandi /usr/bin/sysguard-v2; configurazioni /etc/sysguard; helper
+/usr/lib/sysguard. I dati, log e lock mantengono i percorsi consueti.
+Non vengono avviati scanner, creati database o installati moduli
+opzionali dal pacchetto SYSGuard. APT puo installare dipendenze e
+raccomandazioni secondo la propria configurazione.
+
+Prima di qualsiasi audit leggere:
+  man sysguard-v2
+  man sysguard.conf
+  man sysguard-aide
+  man sysguard-report
+
+Diagnostica: sysguard-v2 --doctor --plan
+Questa non installa, aggiorna o ripara pacchetti.
+
+AIDE: /etc/sysguard/aide-sysguard-v2.conf e un conffile incluso nel
+pacchetto. Il default interno e legacy anche se sysguard.conf contiene
+soltanto commenti. Non viene usato automaticamente /etc/aide/aide.conf.
+Il modello iniziale copre /etc/, /usr/bin/ e /usr/sbin/ con R+sha256:
+revisionare il perimetro; non sostituisce un profilo personalizzato. Se non esiste
+alcuna baseline, dopo aver verificato proprietario, permessi, tipo e
+assenza di symlink degli eventuali percorsi preesistenti, l'amministratore
+puo predisporre le directory mancanti /var/lib/sysguard e
+/var/lib/sysguard/aide come root:root 0700, quindi:
+  sudo sysguard-v2 --config-check
+  sudo aide --config=/etc/sysguard/aide-sysguard-v2.conf --config-check
+  sudo sysguard-v2 --init
+  # revisionare il candidato prima di confermare la promozione
+  sudo sysguard-v2 --promote
+Non eseguire queste operazioni su un sistema non ancora investigato.
+Una baseline preesistente non attesta compatibilita con il nuovo profilo.
+
+Remove conserva i conffile; purge li rimuove secondo dpkg. Fare backup
+delle configurazioni prima del purge: esso puo rimuovere i conffile
+personalizzati. Non sono inclusi script di pulizia dati: database,
+backup, log e report non sono file posseduti dal pacchetto.
+
+Contatto maintainer: maintainer@sysguard.dev.
+Segnalazioni e sorgenti: https://github.com/netforcerod/SYSGuard.

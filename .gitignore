@@ -20,3 +20,8 @@ deploy-journal.json
 sysguard-c5.*/
 run-historical.*/
 MANIFEST.sha256
+
+# Public packaging templates only; private operator configs remain ignored.
+!/packaging/debian/sysguard.conf
+!/packaging/debian/aide-sysguard-v2.conf
+!/packaging/debian/debsecan.whitelist

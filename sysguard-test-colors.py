@@ -109,18 +109,18 @@ class ColorTests(unittest.TestCase):
         self.assertEqual(rc,1);self.assertIn(ESC,out);self.assertNotIn(ESC,e["test.log"])
     def test_four_colors_and_resets(self):
         _,out,_,_=self.execute("--color=always")
-        for code,line in ((32,b"[OK] File verificati %s"),(93,b"[WARNING] Differenze"),(31,b"[ERROR] Errore simulato"),(35,b"CONTROLLO INTEGRITA' AIDE"),(35,b"AIDE MULTIPROFILO: CHECK")):
+        for code,line in ((32,b"[OK] File verificati %s"),(93,b"[WARNING] Differenze"),(31,b"[ERROR] Errore simulato"),(36,b"CONTROLLO INTEGRITA' AIDE"),(36,b"AIDE MULTIPROFILO: CHECK")):
             self.assertIn(b"\x1b["+str(code).encode()+b"m"+line+b"\x1b[0m\n",out)
         self.assertIn(b"\n[INFO] Messaggio neutro\n",out)
     def test_frames_and_legacy_log(self):
         _,out,_,e=self.execute("--color=always")
-        magenta=lambda line:b"\x1b[35m"+line+b"\x1b[0m"
+        cyan=lambda line:b"\x1b[36m"+line+b"\x1b[0m"
         border=b"-"*60
         eq=b"="*60
         title=b"CONTROLLO INTEGRITA' AIDE"
-        self.assertIn(b"\n".join(map(magenta,(border,title,border)))+b"\n",out)
-        self.assertIn(b"\n".join(map(magenta,(border,b"AIDE MULTIPROFILO: CHECK",border)))+b"\n",out)
-        self.assertEqual(out.count(magenta(eq)),5)
+        self.assertIn(b"\n".join(map(cyan,(border,title,border)))+b"\n",out)
+        self.assertIn(b"\n".join(map(cyan,(border,b"AIDE MULTIPROFILO: CHECK",border)))+b"\n",out)
+        self.assertEqual(out.count(cyan(eq)),5)
         self.assertNotIn(b"[INFO] "+border,out)
         self.assertNotIn(b"[INFO] "+title,out)
         clean=re.sub(rb"^\[[0-9-]+ [0-9:]+\] ",b"",e["test.log"],flags=re.M)

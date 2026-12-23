@@ -32,16 +32,16 @@ class TestRender(unittest.TestCase):
         self.assertIn(b"\x1b[32mAIDE",self.demo("offline","always").stdout)
     def test_yellow(self):
         self.assertIn(b"\x1b[93mrkhunter",self.demo("offline","always").stdout)
-    def test_magenta(self):
-        self.assertIn(b"\x1b[35mRIEPILOGO",self.demo("offline","always").stdout)
-    def test_magenta_rules(self):
+    def test_cyan(self):
+        self.assertIn(b"\x1b[36mRIEPILOGO",self.demo("offline","always").stdout)
+    def test_cyan_rules(self):
         for scenario in ("offline","online","error"):
             raw=self.demo(scenario,"always").stdout
             plain=self.demo(scenario,"never").stdout
             for line in plain.splitlines():
                 if line in (b"="*68,b"-"*68):
-                    self.assertIn(b"\x1b[35m"+line+b"\x1b[0m\n",raw)
-                    self.assertEqual(raw.count(b"\x1b[35m"+line+b"\x1b[0m\n"),plain.count(line+b"\n"))
+                    self.assertIn(b"\x1b[36m"+line+b"\x1b[0m\n",raw)
+                    self.assertEqual(raw.count(b"\x1b[36m"+line+b"\x1b[0m\n"),plain.count(line+b"\n"))
     def test_orange(self):
         self.assertIn(b"\x1b[38;5;208mOpenSCAP OVAL",self.demo("online","always",TERM="xterm-256color").stdout)
     def test_orange_fallback(self):

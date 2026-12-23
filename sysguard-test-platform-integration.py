@@ -55,18 +55,20 @@ with tempfile.TemporaryDirectory() as d:
         'import sys,runpy,pathlib\nm=runpy.run_path(str(pathlib.Path(__file__).with_name("sysguard-config.py")))\n'
         'try: m["parse_cli"](["--doctor",*sys.argv[1:]])\nexcept m["UsageError"]: sys.exit(2)\n')
     helper.write_text('import sys\nprint("HELPER", sys.argv[1])\n')
+    doctor=helper.with_name("sysguard-doctor.py")
+    doctor.write_bytes(helper.read_bytes())
     for opt in ("--system-info", "--doctor"):
         r = bash(script, opt)
-        check(opt + " prima di root, lock e log", r.returncode == 0 and r.stdout.strip() == "HELPER " + opt)
+        check(opt + " prima di root, lock e log", r.returncode == 0 and r.stdout.strip() == "HELPER " + opt + ("\nEsito Doctor: 0" if opt=="--doctor" else ""))
     for code in (1, 10, 2):
-        helper.write_text(f"raise SystemExit({code})\n")
+        doctor.write_text(f"raise SystemExit({code})\n")
         check(f"Propagazione codice {code}", bash(script, "--doctor").returncode == code)
-    helper.unlink()
+    doctor.unlink()
     r = bash(script, "--doctor")
     check("Helper mancante: errore esplicito", r.returncode == 1 and "non disponibile" in r.stderr)
     check("Argomento aggiuntivo rifiutato", bash(script, "--doctor", "extra").returncode == 2)
     r = bash(script, "--help")
-    check("Help: entrambe le opzioni e nuova versione", r.returncode == 0 and all(x in r.stdout for x in ("--system-info", "--doctor")) and r.stdout.splitlines()[0:1] == ["SYSGuard v2.4.3"])
+    check("Help: entrambe le opzioni e nuova versione", r.returncode == 0 and all(x in r.stdout for x in ("--system-info", "--doctor")) and r.stdout.splitlines()[0:1] == ["SYSGuard v2.4.4"])
     check("Opzione sconosciuta rifiutata", bash(script, "--inesistente").returncode == 2)
     for opt in ("--check", "--offline", "--init", "--update", "--compare", "--promote", "--rkhunter-propupd", "--rkhunter", "--debsecan", "--vulnerabilities", "--vulnerabilities-all", "--oval", "--lynis"):
         check(opt + " conserva percorso protetto", bash(script, opt).returncode == 77)

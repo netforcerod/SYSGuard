@@ -1,0 +1,37 @@
+path	mode	role
+usr/local/bin/sysguard-v2	0755	CLI audit e diagnostica
+usr/local/lib/sysguard/debsecan-classifier.py	0755	classificatore eseguito direttamente
+usr/local/lib/sysguard/sysguard-aide-contract.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-aide-cycle.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-aide-dispatch.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-aide-inventory.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-aide-store.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-audit-dependencies.py	0644	helper Python (preflight audit)
+usr/local/lib/sysguard/sysguard-audit-plan.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-config-preflight.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-config.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-console.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-correlate.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-dependencies.py	0644	helper Python (Doctor)
+usr/local/lib/sysguard/sysguard-dependency-plan.py	0644	helper Python (preflight audit)
+usr/local/lib/sysguard/sysguard-dependency-probe.py	0644	helper Python (Doctor)
+usr/local/lib/sysguard/sysguard-detail-store.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-detail-summary.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-doctor.py	0644	helper Python (Doctor)
+usr/local/lib/sysguard/sysguard-lynis-config.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-lynis-log-normalize.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-oval-coverage.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-oval.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-package-metadata.py	0644	helper Python (Doctor consultivo)
+usr/local/lib/sysguard/sysguard-platform.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-repair-plan.py	0644	helper Python (Doctor consultivo)
+usr/local/lib/sysguard/sysguard-report-combined.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-report-model.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-report-offline.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-report-online.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-report-operator.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-report-publish-cli.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-report-publisher.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-report-render.py	0644	helper Python
+usr/local/lib/sysguard/sysguard-rkhunter-config.py	0644	helper Python
+usr/local/share/bash-completion/completions/sysguard-v2	0644	completion Bash
