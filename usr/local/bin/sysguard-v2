@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# SYSGuard v2.4.4
+# SYSGuard v2.4.5
 # Debian / Ubuntu - AIDE / rkhunter / debsecan / OVAL / Lynis
 #
 
 set -uo pipefail
 
-VERSION="2.4.4"
+VERSION="2.4.5"
 
 # Console only. Disabled until main resolves the requested policy.
 COLOR_STDOUT=0

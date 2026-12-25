@@ -84,4 +84,17 @@ A2c e A2e: test nativi sudo su NetForce superati, inclusi isolamento,
 report TXT/JSON e non modifica dell’installazione operativa.
 Matrice finale e rilascio restano gate separati.
 
-Report amministrativo e schema JSON v1 invariati.
+Report amministrativo e schema JSON v1 invariati per la fase v2.4.3.
+
+### Identificativi TEMP Debian (v2.4.5)
+
+Le segnalazioni TEMP sono evidenze provvisorie da revisionare, non CVE.
+Il report distingue `unique_temp_ids` (identificativi univoci) e
+`temp_findings` (righe grezze). Le TEMP non entrano nella correlazione CVE.
+L'assenza dei campi indica che le metriche TEMP non sono disponibili, non zero.
+Quando questi campi sono presenti, anche se zero, il JSON usa
+`schema_version: 2` e si valida con `REPORT-SCHEMA-v2.json`.
+Gli altri report mantengono lo schema 1 originale. I lettori devono
+selezionare lo schema in base a `schema_version`: i validatori v1
+non accettano i report v2. La correlazione ripete i contatori TEMP
+a scopo informativo, senza sommarli ai totali CVE.

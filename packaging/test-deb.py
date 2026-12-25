@@ -76,9 +76,12 @@ class Package(unittest.TestCase):
         actual={p for p,(m,_) in self.data.items() if m.isfile()}
         projected={B["candidate"](e)[0] for e in B["LAYOUT"]["collect"]()}
         expected=projected|{"etc/sysguard/"+n for n in B["CONFIGS"]}|{
-            "usr/share/doc/sysguard/"+n for n in (*B["DOCS"],"changelog.Debian.gz","REPORT-SCHEMA-v1.json")}
+            "usr/share/doc/sysguard/"+n for n in (*B["DOCS"],"changelog.Debian.gz","REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json")}
         self.assertEqual(actual,expected)
-        self.assertEqual(len(actual),48)
+        self.assertEqual(len(actual),49)
+        for schema in ("REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json"):
+            self.assertEqual(self.contents("usr/share/doc/sysguard/"+schema),
+                             (ROOT/schema).read_bytes())
 
     def test_no_operational_state(self):
         for name in self.data:
@@ -135,16 +138,21 @@ class Package(unittest.TestCase):
         self.assertNotIn("database_in=http",conf)
         cfg=runpy.run_path(str(ROOT/"usr/local/lib/sysguard/sysguard-config.py"))
         self.assertEqual(cfg["parse_settings"](self.contents("etc/sysguard/sysguard.conf").decode()),{})
-        self.assertTrue(all(not l or l.startswith("#") for l in self.contents("etc/sysguard/debsecan.whitelist").decode().splitlines()))
+        whitelist=self.contents("etc/sysguard/debsecan.whitelist").decode()
+        self.assertTrue(all(not l.strip() or l.lstrip().startswith("#") for l in whitelist.splitlines()))
+        self.assertIn("PACKAGE | SOURCE | REPOSITORY | VERSION | ARCH | CVE | ACTION",whitelist)
+        self.assertIn("se applicata genera un errore operativo",whitelist)
+        self.assertIn("TEMP sono sempre classificati REVIEW",whitelist)
+        self.assertIn("Nessuna regola attiva predefinita.",whitelist)
 
     def test_versions(self):
-        self.assertIn(b'VERSION="2.4.4"',self.contents("usr/bin/sysguard-v2"))
+        self.assertIn(b'VERSION="2.4.5"',self.contents("usr/bin/sysguard-v2"))
         for name in ("sysguard-doctor.py","sysguard-platform.py"):
-            self.assertIn(b"SYSGuard v2.4.4",self.contents("usr/lib/sysguard/"+name))
+            self.assertIn(b"SYSGuard v2.4.5",self.contents("usr/lib/sysguard/"+name))
         for p,(m,data) in self.data.items():
             if p.startswith("usr/share/man/") and m.isfile():
                 text=gzip.decompress(data)
-                self.assertIn(b"SYSGuard 2.4.4",text)
+                self.assertIn(b"SYSGuard 2.4.5",text)
                 self.assertNotIn(b"/usr/local",text)
 
     def test_manual_coverage(self):

@@ -7,8 +7,8 @@ python3 -I sysguard-run-consolidation.py
 python3 -I test-manuals.py --require-render
 ```
 
-Il gate di regressione verifica 34 gruppi, 1933 casi cumulativi (gruppi sovrapposti,
-non test unici), più 10 casi opzionali dello schema JSON se jsonschema è
+Il gate di regressione verifica 37 gruppi, 1989 casi cumulativi (gruppi sovrapposti,
+non test unici), più 15 casi opzionali dello schema JSON se jsonschema è
 disponibile. Il secondo verifica quattro manuali, copertura CLI e rendering
 nativo. I test usano fixture sintetiche e directory temporanee private;
 non eseguono scanner reali né installazioni. I test manifest verificano
@@ -105,3 +105,20 @@ minimali RC2 Debian e del definitivo -1 non sono state confermate
 esplicitamente nei risultati condivisi. Il pacchetto -2, distinto
 dal precedente, contiene aggiornamenti documentali, senza variazioni
 delle funzionalità. Il suo collaudo è separato.
+
+
+## v2.4.5 — verifica pre-freeze
+
+| Fase | Perimetro | Esito |
+|---|---|---|
+| A1-A4 | Riproduzione, classificazione, correlazione e report CVE/TEMP | PASS |
+| A5a | Gate 37/37, 1989/1989 cumulativi, schema 15/15 in ambiente sviluppo; gate NetForce rc0 | PASS |
+| A5b | Replay output storico debsecan su NetForce, contatori indipendenti, integrità produzione | PASS |
+| A5c | Audit vulnerabilità reale in mount namespace privato, payload Debian, JSON v2, integrità produzione, cleanup e lock | PASS |
+
+Esiti operativi comunicati dall'operatore (codice collaudo 0).
+Il replay usa i metadati APT e la whitelist attuali, non ricostruisce
+lo stato storico del sistema. Il collaudo A5c non installa il .deb.
+La matrice v2.4.4 è storica: non costituisce un nuovo audit della v2.4.5
+sulle cinque piattaforme. Nessuna evidenza privata viene pubblicata.
+Code freeze, upgrade del pacchetto e pubblicazione sono gate separati.

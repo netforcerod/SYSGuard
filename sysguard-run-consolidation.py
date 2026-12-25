@@ -43,8 +43,11 @@ REQUIRED=[
     ("Doctor piano consultivo","dependency-lab/test-doctor-plan.py",17,"unittest"),
     ("Proiezione payload Debian","packaging/test-layout.py",17,"unittest"),
     ("Pacchetto Debian","packaging/test-deb.py",18,"unittest"),
+    ("Classificatore TEMP","vulnerability-lab/test-debsecan-temp.py",17,"unittest"),
+    ("Correlazione TEMP","vulnerability-lab/test-correlate-temp.py",21,"unittest"),
+    ("Report TEMP","vulnerability-lab/test-report-temp.py",18,"unittest"),
 ]
-OPTIONAL=("Schema JSON (sviluppo)","sysguard-test-report-schema.py",10,"schema")
+OPTIONAL=("Schema JSON (sviluppo)","sysguard-test-report-schema.py",15,"schema")
 
 def verified_output(output,rc,expected,kind):
     if rc!=0: return False
@@ -106,7 +109,7 @@ def main():
     else:
         schema_status="NOT_RUN (dipendenza sviluppo non disponibile)"
     print("="*60)
-    print("SYSGUARD - CONSOLIDAMENTO OFFLINE v2.4.4")
+    print("SYSGUARD - CONSOLIDAMENTO OFFLINE v2.4.5")
     print(f"GRUPPI SUPERATI: {sum(results)}/{len(REQUIRED)}")
     print(f"CASI IN GRUPPI SUPERATI: {passed}/{total}")
     print(f"GRUPPI FALLITI: {len(REQUIRED)-sum(results)}")

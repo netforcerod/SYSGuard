@@ -105,3 +105,12 @@ L'amministratore decide retention, backup e rimozione manuale di soli
 archivi conclusi, in assenza di audit concorrenti. Non pubblicare i
 dettagli in issue o repository. La cancellazione rimuove evidenze e
 può invalidare i riferimenti presenti nel log principale.
+
+
+## v2.4.5 — identificativi TEMP
+
+Il log grezzo conserva gli identificativi TEMP originali. Nel riepilogo
+compatto compaiono solo i contatori TEMP distinti e grezzi, senza
+identificativi individuali, come per le CVE. Gli identificativi temporanei
+sono sempre REVIEW e non fanno parte degli insiemi della correlazione CVE.
+I dettagli storici restano immutati; nessuna rotazione automatica.

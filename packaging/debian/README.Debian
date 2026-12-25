@@ -1,4 +1,4 @@
-SYSGuard 2.4.4 - pacchetto Debian.
+SYSGuard 2.4.5 - pacchetto Debian.
 
 Installazione nuova: verificare provenienza e hash, consultare i manuali.
 Per un'installazione manuale preesistente in /usr/local predisporre
@@ -38,6 +38,15 @@ puo predisporre le directory mancanti /var/lib/sysguard e
   sudo sysguard-v2 --promote
 Non eseguire queste operazioni su un sistema non ancora investigato.
 Una baseline preesistente non attesta compatibilita con il nuovo profilo.
+
+Aggiornamento da 2.4.4-2: stesso layout e percorsi conffile, nessuna
+migrazione o modifica delle baseline. Il modello debsecan.whitelist
+cambia solo nei commenti; nessuna regola attiva. In caso di richiesta
+dpkg conservare le regole locali salvo decisione esplicita dopo confronto. Conservare il pacchetto precedente verificato
+e i backup dei dati. I report con metriche TEMP usano schema JSON v2;
+gli altri continuano a usare v1. Entrambi gli schemi sono disponibili
+in /usr/share/doc/sysguard/; selezionare in base a schema_version.
+Gli identificativi TEMP sono separati dalle CVE e sempre da revisionare.
 
 Remove conserva i conffile; purge li rimuove secondo dpkg. Fare backup
 delle configurazioni prima del purge: esso puo rimuovere i conffile

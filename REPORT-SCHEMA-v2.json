@@ -1,0 +1,707 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SYSGuard finalized report v2",
+  "description": "Struttura export JSON. Invarianti semantiche, timestamp UTC e contatori verificati dal modello Python.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,128}$"
+    },
+    "host": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "const": "host"
+    },
+    "mode": {
+      "enum": [
+        "check",
+        "offline",
+        "lynis",
+        "rkhunter",
+        "debsecan",
+        "oval",
+        "vulnerabilities",
+        "vulnerabilities-all"
+      ]
+    },
+    "log_path": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "sysguard_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "codename": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "arch": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "codename",
+        "arch"
+      ],
+      "additionalProperties": false
+    },
+    "started_utc": {
+      "type": "string"
+    },
+    "finished_utc": {
+      "type": "string"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "records": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "properties": {
+          "module": {
+            "enum": [
+              "aide",
+              "rkhunter",
+              "lynis",
+              "debsecan",
+              "oval",
+              "cve_correlation"
+            ]
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "WARNING",
+              "ERROR",
+              "SKIPPED",
+              "NOT_APPLICABLE",
+              "NOT_REQUESTED",
+              "NOT_RUN"
+            ]
+          },
+          "assurance": {
+            "enum": [
+              "normal",
+              "reserve",
+              "not_assessed"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "started": {
+            "type": "boolean"
+          },
+          "metrics": {
+            "type": "object"
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "native_exit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "helper_exit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "configuration": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "legacy_config_ok": {
+            "enum": [
+              0,
+              1
+            ]
+          }
+        },
+        "required": [
+          "module",
+          "status",
+          "assurance",
+          "reason",
+          "started",
+          "metrics"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "module": {
+                  "const": "aide"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "added": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "removed": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "changed": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "module": {
+                  "const": "rkhunter"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "warning_messages": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "module": {
+                  "const": "lynis"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "hardening_index": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "tests_executed": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "tests_skipped": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "warnings": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "suggestions": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "module": {
+                  "const": "debsecan"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "raw_findings": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "unique_cves": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "report": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "review": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "ignore": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "unique_temp_ids": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "temp_findings": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false,
+                  "dependentRequired": {
+                    "unique_temp_ids": [
+                      "temp_findings"
+                    ],
+                    "temp_findings": [
+                      "unique_temp_ids"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "module": {
+                  "const": "oval"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "feed_definitions": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "positive_definitions": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "module": {
+                  "const": "cve_correlation"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "unique_debsecan": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "unique_oval": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "common": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "only_debsecan": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "only_oval": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "union": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "unique_temp_ids": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "temp_findings": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false,
+                  "dependentRequired": {
+                    "unique_temp_ids": [
+                      "temp_findings"
+                    ],
+                    "temp_findings": [
+                      "unique_temp_ids"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "allOf": [
+        {
+          "contains": {
+            "properties": {
+              "module": {
+                "const": "aide"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "module": {
+                "const": "rkhunter"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "module": {
+                "const": "lynis"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "module": {
+                "const": "debsecan"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "module": {
+                "const": "oval"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "properties": {
+              "module": {
+                "const": "cve_correlation"
+              }
+            }
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ],
+      "contains": {
+        "required": [
+          "metrics"
+        ],
+        "properties": {
+          "metrics": {
+            "required": [
+              "unique_temp_ids",
+              "temp_findings"
+            ]
+          }
+        }
+      }
+    },
+    "global_errors": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fatal": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "counters": {
+          "type": "object",
+          "properties": {
+            "controls_ok": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "warnings": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "errors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "skipped": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "feed_warnings": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "controls_ok",
+            "warnings",
+            "errors",
+            "skipped",
+            "feed_warnings"
+          ],
+          "additionalProperties": false
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "WARNING",
+            "ERROR",
+            "PARTIAL",
+            "RESERVE"
+          ]
+        },
+        "exit_code": {
+          "enum": [
+            0,
+            1,
+            10
+          ]
+        },
+        "scanner_started": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "counters",
+        "status",
+        "exit_code",
+        "scanner_started",
+        "incomplete"
+      ],
+      "additionalProperties": false
+    },
+    "global_skipped": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "preflight_failed": {
+      "const": true
+    },
+    "finalization": {
+      "type": "object",
+      "properties": {
+        "cleanup": {
+          "enum": [
+            "OK",
+            "ERROR"
+          ]
+        },
+        "lock": {
+          "enum": [
+            "OK",
+            "ERROR",
+            "NOT_VERIFIED"
+          ]
+        },
+        "process_exit_if_saved": {
+          "enum": [
+            0,
+            1,
+            10
+          ]
+        }
+      },
+      "required": [
+        "cleanup",
+        "lock",
+        "process_exit_if_saved"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "host",
+    "scope",
+    "mode",
+    "log_path",
+    "sysguard_version",
+    "platform",
+    "started_utc",
+    "finished_utc",
+    "duration_ms",
+    "records",
+    "global_errors",
+    "fatal",
+    "summary",
+    "finalization"
+  ],
+  "additionalProperties": false
+}

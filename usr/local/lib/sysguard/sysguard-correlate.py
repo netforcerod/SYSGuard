@@ -10,7 +10,8 @@ import stat
 import sys
 
 CVE = re.compile(r"CVE-[0-9]{4}-[0-9]{4,}")
-FINDING = re.compile(r"(CVE-[0-9]{4}-[0-9]{4,})\s+([a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?)\s+\(fixed(?:,\s*obsolete)?\)")
+TEMP = re.compile(r"TEMP-[0-9]{7,}-[0-9A-F]{6}")
+FINDING = re.compile(rf"({CVE.pattern}|{TEMP.pattern})\s+([a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?)\s+\(fixed(?:,\s*obsolete)?\)")
 REF = re.compile(r"(?:CVE-[0-9]{4}-[0-9]{4,}|USN-[0-9]+-[0-9]+|DSA-[0-9]+-[0-9]+|DLA-[0-9]+-[0-9]+)")
 DEF_ID = re.compile(r"oval:org\.debian:def:[0-9]+")
 CLASSES = ("patch", "vulnerability")
@@ -48,13 +49,15 @@ def debsecan(raw, report, rc):
     patterns = {
         "total": r"^Segnalazioni complessive:\s+([0-9]+)$",
         "cves": r"^CVE univoche:\s+([0-9]+)$",
+        "temp_ids": r"^TEMP univoci:\s+([0-9]+)$",
+        "temp_rows": r"^Segnalazioni TEMP:\s+([0-9]+)$",
         "packages": r"^Pacchetti coinvolti:\s+([0-9]+)$",
         "report": r"^  REPORT:\s+([0-9]+)$",
         "review": r"^  REVIEW:\s+([0-9]+)$",
         "ignore": r"^  IGNORE:\s+([0-9]+)$",
     }
     labels = {"total":"Segnalazioni complessive:", "cves":"CVE univoche:",
-              "packages":"Pacchetti coinvolti:", "report":"REPORT:",
+              "temp_ids":"TEMP univoci:", "temp_rows":"Segnalazioni TEMP:", "packages":"Pacchetti coinvolti:", "report":"REPORT:",
               "review":"REVIEW:", "ignore":"IGNORE:"}
     # Non confondere i contatori CVE dei gruppi con quelli globali.
     for line in report:
@@ -66,12 +69,16 @@ def debsecan(raw, report, rc):
                 if key in counts:
                     raise ValueError("Contatore debsecan duplicato: "+key)
                 counts[key] = int(found[1])
-            elif ((key in {"total","cves","packages"} and line.startswith(labels[key]))
+            elif ((key in {"total","cves","temp_ids","temp_rows","packages"} and line.startswith(labels[key]))
                   or (key in {"report","review","ignore"} and line.lstrip().startswith(labels[key]))):
                 raise ValueError("Contatore debsecan malformato: "+key)
-    if set(counts) != set(patterns):
+    # Compatibilita con riepiloghi storici: contatore TEMP assente
+    # consentito esclusivamente se non esistono record TEMP nell'input.
+    if not (set(patterns) - {"temp_ids","temp_rows"}) <= set(counts):
         raise ValueError("Riepilogo debsecan incompleto.")
     found = defaultdict(Counter)
+    temp_ids = set()
+    temp_rows = 0
     total = 0
     packages = set()
     for line in raw:
@@ -80,12 +87,24 @@ def debsecan(raw, report, rc):
         match = FINDING.fullmatch(line.strip())
         if not match:
             raise ValueError("Riga debsecan --only-fixed non valida.")
-        cve, pkg = match.groups()
-        found[cve][pkg] += 1
+        identifier, pkg = match.groups()
+        if TEMP.fullmatch(identifier):
+            temp_ids.add(identifier)
+            temp_rows += 1
+        else:
+            found[identifier][pkg] += 1
         packages.add(pkg)
         total += 1
     if (total, len(found), len(packages)) != (counts["total"],counts["cves"],counts["packages"]):
         raise ValueError("Dati grezzi e riepilogo debsecan non corrispondenti.")
+    if (temp_ids and "temp_ids" not in counts) or counts.get("temp_ids", 0) != len(temp_ids):
+        raise ValueError("Contatore TEMP debsecan incoerente o assente.")
+    if "temp_rows" in counts and counts["temp_rows"] != temp_rows:
+        raise ValueError("Contatore segnalazioni TEMP incoerente.")
+    if counts["review"] < temp_rows:
+        raise ValueError("Segnalazioni TEMP non contabilizzate in REVIEW.")
+    counts["temp_ids"] = len(temp_ids)
+    counts["temp_rows"] = temp_rows
     if counts["ignore"] or counts["report"] + counts["review"] != total:
         raise ValueError("Classificazione debsecan incoerente o con IGNORE.")
     if rc != (10 if total else 0):
@@ -192,6 +211,8 @@ def display(db, counts, ov, unreferenced, oval_counts, show_all=False):
     print("="*65)
     print(f"Segnalazioni grezze debsecan --only-fixed: {counts['total']}")
     print(f"CVE univoche debsecan: {len(db)}")
+    print(f"TEMP univoci debsecan: {counts.get('temp_ids', 0)}")
+    print(f"Segnalazioni TEMP debsecan: {counts.get('temp_rows', 0)}")
     print(f"Definizioni positive OVAL: {sum(oval_counts.values())}")
     print(f"CVE univoche OVAL: {len(ov)}")
     print(f"CVE comuni: {len(common)}")
@@ -211,10 +232,12 @@ def display(db, counts, ov, unreferenced, oval_counts, show_all=False):
         print(f"OVAL_NO_CVE_REFERENCE | {ident} ({cls}) | {' '.join(refs)}")
     if not show_all:
         print("Dettagli esclusivi debsecan su richiesta: --show-all.")
+    if counts.get("temp_ids", 0):
+        print("TEMP: evidenze Debian da revisionare, non correlabili per CVE; dettagli nel log grezzo debsecan.")
     print("Confronto per CVE, non per pacchetto/versione; nessuna esclusione.")
     print("Assenza nell'altro motore non equivale a falso positivo o a sistema sicuro.")
     print("Confronto di snapshot: contemporaneita e origine degli input non certificate.")
-    return 10 if db or ov or unreferenced else 0
+    return 10 if db or ov or unreferenced or counts.get("temp_ids", 0) else 0
 
 
 def main():

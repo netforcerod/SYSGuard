@@ -154,7 +154,7 @@ class Layout(unittest.TestCase):
             self.assertEqual(deps["INTERNAL"]["debsecan-classifier"][0],"/usr/lib/sysguard/debsecan-classifier.py")
             cli=target/"usr/bin/sysguard-v2"
             p=subprocess.run(["/bin/bash",str(cli),"--version"],capture_output=True,text=True)
-            self.assertEqual((p.returncode,p.stdout),(0,"SYSGuard v2.4.4\n"))
+            self.assertEqual((p.returncode,p.stdout),(0,"SYSGuard v2.4.5\n"))
             p=subprocess.run(["/bin/bash","-n",str(cli)],capture_output=True,text=True)
             self.assertEqual(p.returncode,0,p.stderr)
 
