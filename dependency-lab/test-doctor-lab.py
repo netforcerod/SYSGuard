@@ -127,7 +127,7 @@ class Doctor(unittest.TestCase):
             self.assertIn("Python di sistema assente",r.stderr)
             self.assertNotIn("CONFIGURAZIONI",r.stdout)
             self.assertEqual(subprocess.run(["/bin/bash",str(script),"--version"],capture_output=True,text=True).stdout,
-                             "SYSGuard v2.4.4\n")
+                             "SYSGuard v2.4.5\n")
     def test_bootstrap_unusable_python(self):
         with tempfile.TemporaryDirectory() as d:
             script=Path(d)/"doctor-lab.sh"

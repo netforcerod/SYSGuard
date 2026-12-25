@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="920" viewBox="0 0 1280 920" role="img" aria-labelledby="title description">
-  <title id="title">SYSGuard 2.4.4 — Modular Linux Security Audit Orchestrator</title>
+  <title id="title">SYSGuard 2.4.5 — Modular Linux Security Audit Orchestrator</title>
   <desc id="description">An administrator chooses the scope and configuration. SYSGuard provides read-only diagnostics and a separate controlled audit preflight, orchestrates five optional native scanner modules, collects evidence, correlates CVEs on Debian, and produces a unified report and private detailed logs. Debian and Ubuntu are the supported platform families in this release.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#22d3ee"/></marker>
@@ -18,7 +18,7 @@
   </defs>
   <rect x="0" y="0" width="1280" height="920" rx="18" fill="#0b1421"/>
   <rect x="36" y="32" width="6" height="64" rx="3" fill="#22d3ee"/>
-  <text x="58" y="58" class="heading">SYSGuard <tspan fill="#67e8f9" font-size="24">2.4.4</tspan></text>
+  <text x="58" y="58" class="heading">SYSGuard <tspan fill="#67e8f9" font-size="24">2.4.5</tspan></text>
   <text x="58" y="86" class="subtitle">Modular Linux Security Audit Orchestrator</text>
   <text x="1244" y="53" text-anchor="end" class="detail">Debian 12 / 13 · Ubuntu 22.04 / 24.04 / 26.04</text>
   <text x="1244" y="80" text-anchor="end" class="small">x86_64 validation · native DEB packaging</text>

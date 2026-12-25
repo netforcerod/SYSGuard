@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.4.5 — 25 dicembre 2026
+
+- Corretto il rifiuto degli identificativi TEMP prodotti da debsecan.
+- Identificativi provvisori separati dalle CVE, sempre REVIEW senza whitelist CVE; righe non riconosciute ancora rifiutate.
+- Correlazione per CVE invariata nel perimetro; contatori TEMP separati, anche per le evidenze senza CVE.
+- Report console, TXT e JSON con metriche TEMP; schema JSON v2 esplicito quando presenti, v1 conservato.
+- Archivi analitici originali preservati, riepilogo compatto senza identificativi individuali.
+- Gate pre-freeze 37 gruppi, 1989 casi cumulativi e 15 verifiche schema; replay storico e audit reale in staging su NetForce.
+- Pacchetto Debian 2.4.5-1, layout, percorsi conffile e dati operativi invariati.
+- Modello debsecan.whitelist documentato con esempi commentati e nessuna regola attiva; chiarito il comportamento di IGNORE.
+
 ## v2.4.4 — 22 dicembre 2026
 
 - Inventario delle dipendenze essenziali e opzionali, con evidenze

@@ -1,4 +1,4 @@
-# SYSGuard v2.4.4 — Guida utente
+# SYSGuard v2.4.5 — Guida utente
 
 ## Audit e diagnostica
 Piattaforme obiettivo x86_64: Debian 12/13; Ubuntu 22.04/24.04/26.04 LTS.
@@ -20,6 +20,11 @@ Nessun fallback automatico in caso di errore del motore.
 L'eccezione --allow-debian-feed-time-anomaly vale solo su Debian con --oval
 o --vulnerabilities-all; l'esito con riserva resta esplicito, non certificato.
 La correlazione per CVE non implica equivalenza tra pacchetti o snapshot.
+Gli identificativi TEMP del Debian Security Tracker sono provvisori:
+non sono CVE, non vengono correlati come tali e restano sempre REVIEW,
+anche se marcati fixed nell'output debsecan. Questo indica la disponibilità
+di una correzione secondo il backend, non lo stato di sicurezza dell'host.
+I contatori TEMP sono separati nei report e i dettagli nativi preservati.
 
 ## Configurazione
 Gli esempi si riferiscono al pacchetto Debian: /etc/sysguard,
@@ -49,6 +54,24 @@ canonico, configurazione affidabile, non scrivibile da utenti non autorizzati;
 preflight richiesto per i profili espliciti. Non tutte le opzioni sono
 applicabili a tutti i comandi: consultare --help. --config-check non equivale
 alla convalida nativa completa e non avvia scanner.
+
+## Whitelist debsecan (Debian)
+
+Il conffile `/etc/sysguard/debsecan.whitelist` viene distribuito con
+soli commenti ed esempi inattivi. Le eventuali regole locali devono
+essere revisionate dall'amministratore. Il formato è:
+
+`PACKAGE | SOURCE | REPOSITORY | VERSION | ARCH | CVE | ACTION`
+
+Il carattere `*` rappresenta un intero campo, non una wildcard parziale.
+REPORT e REVIEW mantengono le segnalazioni e contribuiscono agli avvisi.
+IGNORE è riservata: se una regola IGNORE viene applicata, il classificatore
+restituisce errore, non un audit positivo con esclusioni.
+La provenienza sconosciuta o ambigua e gli identificativi TEMP restano
+sempre REVIEW; Backports e repository terzi riconosciuti usano REVIEW
+in assenza di regole esplicite. Gli archivi analitici conservano le evidenze.
+Durante un upgrade, confrontare eventuali nuove versioni del conffile e
+preservare le regole locali salvo decisione esplicita.
 
 ## Prima installazione AIDE (pacchetto Debian)
 
@@ -121,7 +144,8 @@ sudo sysguard-v2 --offline --report
 sudo sysguard-v2 --check --report-format=json --report
 sudo sysguard-v2 --vulnerabilities-all --report=/var/log/audit-sysguard.txt --color=never
 ```
-TXT default, JSON schema_version=1. Destinazione predefinita
+TXT default, JSON schema_version=2 se sono disponibili metriche TEMP;
+altrimenti schema_version=1. Destinazione predefinita
 /var/log/sysguard/reports/ (0700); file root:root 0600, nessuna sovrascrittura;
 destinazioni esplicite assolute, genitori esistenti e affidabili, niente symlink.
 Prima di acquisire il lock o avviare scanner viene verificata la destinazione:

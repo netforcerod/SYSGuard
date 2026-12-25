@@ -20,9 +20,9 @@ METRICS={
     "aide":{"added":"Aggiunti","removed":"Rimossi","changed":"Modificati"},
     "rkhunter":{"warning_messages":"Messaggi warning"},
     "lynis":{"hardening_index":"Hardening index","tests_executed":"Test eseguiti","tests_skipped":"Test saltati","warnings":"Warning","suggestions":"Suggerimenti"},
-    "debsecan":{"raw_findings":"Segnalazioni grezze","unique_cves":"CVE univoche","report":"REPORT","review":"REVIEW","ignore":"IGNORE"},
+    "debsecan":{"raw_findings":"Segnalazioni grezze","unique_cves":"CVE univoche","unique_temp_ids":"TEMP univoci","temp_findings":"Segnalazioni TEMP","report":"REPORT","review":"REVIEW","ignore":"IGNORE"},
     "oval":{"feed_definitions":"Definizioni feed","positive_definitions":"Definizioni positive"},
-    "cve_correlation":{"unique_debsecan":"CVE debsecan","unique_oval":"CVE OVAL","common":"Comuni","only_debsecan":"Solo debsecan","only_oval":"Solo OVAL","union":"CVE complessive"}
+    "cve_correlation":{"unique_debsecan":"CVE debsecan","unique_oval":"CVE OVAL","common":"Comuni","only_debsecan":"Solo debsecan","only_oval":"Solo OVAL","union":"CVE complessive","unique_temp_ids":"TEMP debsecan","temp_findings":"Segnalazioni TEMP"}
 }
 SUMMARY={"ERROR":("error","AUDIT TERMINATO CON ERRORI"),
          "PARTIAL":("reserve","AUDIT PARZIALE"),
@@ -91,6 +91,10 @@ def lines(report):
         # Short lines, never truncate or invent metrics.
         for i in range(0,len(metrics),2):
             rows.append(("info","  "+" | ".join(metrics[i:i+2])))
+        if module=="debsecan" and x["metrics"].get("temp_findings",0):
+            rows.append(("warning","  TEMP: identificativi provvisori Debian, da revisionare."))
+        if module=="cve_correlation" and x["metrics"].get("temp_findings",0):
+            rows.append(("info","  TEMP fuori dal confronto CVE; evidenze preservate."))
         if x["status"]=="WARNING" and x["assurance"]=="not_assessed":
             rows.append(("reserve","  Evidenza non verificata."))
         if x["status"]=="ERROR":

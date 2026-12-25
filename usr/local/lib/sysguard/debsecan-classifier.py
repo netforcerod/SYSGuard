@@ -12,6 +12,21 @@ import os
 
 WHITELIST_FILE = "/usr/local/etc/sysguard/debsecan.whitelist"
 VALID_ACTIONS = {"report", "review", "ignore"}
+CVE_ID = r"CVE-[0-9]{4}-[0-9]{4,}"
+TEMP_ID = r"TEMP-[0-9]{7,}-[0-9A-F]{6}"
+FINDING = re.compile(
+    rf"({CVE_ID}|{TEMP_ID})\s+"
+    r"([a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?)"
+    r"\s+\(fixed(?:,\s*obsolete)?\)"
+)
+
+
+def identifier_kind(identifier):
+    if re.fullmatch(CVE_ID, identifier):
+        return "CVE"
+    if re.fullmatch(TEMP_ID, identifier):
+        return "TEMP"
+    raise ValueError(f"Identificativo debsecan non riconosciuto: {identifier!r}")
 
 def classify_origin(origin, suite):
     if not origin.trusted:
@@ -292,7 +307,7 @@ def apply_whitelist(result, cve, rules):
 
 
 
-def aggregate_finding(groups, result, cve, action):
+def aggregate_finding(groups, result, identifier, action):
     """Aggregazione informativa: non cambia classificazione o whitelist."""
     source = result["source"]
     version = result["version"]
@@ -310,11 +325,11 @@ def aggregate_finding(groups, result, cve, action):
     ) else ("", "")
     key = (source, version, category, repository, *fallback)
     if key not in groups:
-        groups[key] = {"raw": 0, "cves": set(), "packages": set(),
-                       "actions": Counter()}
+        groups[key] = {"raw": 0, "cves": set(), "temp_ids": set(),
+                       "packages": set(), "actions": Counter()}
     group = groups[key]
     group["raw"] += 1
-    group["cves"].add(cve)
+    group["cves" if identifier_kind(identifier) == "CVE" else "temp_ids"].add(identifier)
     group["packages"].add((package, arch))
     group["actions"][action] += 1
 
@@ -324,13 +339,17 @@ def print_source_groups(groups):
     print("Aggregazione informativa per sorgente/versione/provenienza:")
     print(f"  Gruppi: {len(groups)}")
     raw = sum(g["raw"] for g in groups.values())
-    distinct = sum(len(g["cves"]) for g in groups.values())
-    print(f"  Coppie CVE/gruppo: {distinct}")
+    cve_pairs = sum(len(g["cves"]) for g in groups.values())
+    temp_pairs = sum(len(g["temp_ids"]) for g in groups.values())
+    distinct = cve_pairs + temp_pairs
+    print(f"  Coppie CVE/gruppo: {cve_pairs}")
+    print(f"  Coppie TEMP/gruppo: {temp_pairs}")
     print(f"  Ripetizioni aggregabili: {raw - distinct}")
     for key, group in sorted(groups.items(), key=lambda item: (-item[1]["raw"], item[0])):
         source, version, category, repository, *_ = key
         print(f"  {source} | {version} | {category} | {repository}")
-        print(f"    Segnalazioni: {group['raw']} | CVE univoche: {len(group['cves'])}")
+        print(f"    Segnalazioni: {group['raw']} | CVE univoche: {len(group['cves'])}"
+              f" | TEMP univoci: {len(group['temp_ids'])}")
         print("    Pacchetti: " + ", ".join(
             f"{pkg} [{arch}]" for pkg, arch in sorted(group["packages"])
         ))
@@ -352,6 +371,8 @@ def analyze_findings(lines, suite, rules):
     source_groups = {}
 
     unique_cves = set()
+    unique_temp_ids = set()
+    temp_findings = 0
     unique_packages = set()
 
     total = 0
@@ -362,25 +383,20 @@ def analyze_findings(lines, suite, rules):
         if not line:
             continue
 
-        match = re.fullmatch(
-            r"(CVE-[0-9]{4}-[0-9]{4,})\s+"
-            r"([a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?)"
-            r"\s+\(fixed(?:,\s*obsolete)?\)",
-            line,
-        )
+        match = FINDING.fullmatch(line)
 
         if not match:
             raise ValueError(
                 f"Output debsecan non riconosciuto: {line!r}"
             )
 
-        if not match:
-            continue
-
-        cve, package = match.groups()
+        identifier, package = match.groups()
+        kind = identifier_kind(identifier)
 
         total += 1
-        unique_cves.add(cve)
+        (unique_cves if kind == "CVE" else unique_temp_ids).add(identifier)
+        if kind == "TEMP":
+            temp_findings += 1
         unique_packages.add(package)
 
         if package not in package_cache:
@@ -390,17 +406,20 @@ def analyze_findings(lines, suite, rules):
 
         result = package_cache[package]
 
-        action, rule = apply_whitelist(
-            result, cve, rules
-        )
+        # I TEMP sono provvisori: non riutilizzare regole CVE, neppure
+        # quelle generiche. L'operatore deve sempre poterli revisionare.
+        if kind == "TEMP":
+            action, rule = "review", None
+        else:
+            action, rule = apply_whitelist(result, identifier, rules)
 
         categories[result["category"]] += 1
         actions[action] += 1
-        aggregate_finding(source_groups, result, cve, action)
+        aggregate_finding(source_groups, result, identifier, action)
 
         if action == "ignore":
             ignored_findings.append({
-                "cve": cve,
+                "cve": identifier,
                 "package": result["package"],
                 "source": result["source"],
                 "version": result["version"],
@@ -417,6 +436,8 @@ def analyze_findings(lines, suite, rules):
     return {
         "total": total,
         "unique_cves": len(unique_cves),
+        "unique_temp_ids": len(unique_temp_ids),
+        "temp_findings": temp_findings,
         "unique_packages": len(unique_packages),
         "categories": categories,
         "actions": actions,
@@ -489,6 +510,8 @@ def print_analysis(result):
 
     print(f"Segnalazioni complessive:    {result['total']:8}")
     print(f"CVE univoche:                {result['unique_cves']:8}")
+    print(f"TEMP univoci:                {result['unique_temp_ids']:8}")
+    print(f"Segnalazioni TEMP:           {result['temp_findings']:8}")
     print(f"Pacchetti coinvolti:         {result['unique_packages']:8}")
 
     print()
@@ -507,6 +530,8 @@ def print_analysis(result):
 
     print()
     print("Regole whitelist applicate:")
+    if result["unique_temp_ids"]:
+        print("  Identificativi TEMP: revisione obbligatoria; whitelist CVE non applicata.")
 
     if result["applied_rules"]:
         for rule, count in sorted(

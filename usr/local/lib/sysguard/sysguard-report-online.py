@@ -14,9 +14,9 @@ M=O["M"]; R=O["R"]; C=O["C"]
 require=M["require"]; number=O["number"]; ContractError=M["ContractError"]
 
 FIELDS={
- "debsecan":{"raw_findings":"Segnalazioni complessive","unique_cves":"CVE univoche","report":"  REPORT","review":"  REVIEW","ignore":"  IGNORE"},
+ "debsecan":{"raw_findings":"Segnalazioni complessive","unique_cves":"CVE univoche","unique_temp_ids":"TEMP univoci","temp_findings":"Segnalazioni TEMP","report":"  REPORT","review":"  REVIEW","ignore":"  IGNORE"},
  "oval":{"feed_definitions":"Definizioni feed"},
- "cve_correlation":{"unique_debsecan":"CVE univoche debsecan","unique_oval":"CVE univoche OVAL","common":"CVE comuni","only_debsecan":"CVE solo debsecan","only_oval":"CVE solo OVAL","union":"CVE univoche complessive"}
+ "cve_correlation":{"unique_debsecan":"CVE univoche debsecan","unique_temp_ids":"TEMP univoci debsecan","temp_findings":"Segnalazioni TEMP debsecan","unique_oval":"CVE univoche OVAL","common":"CVE comuni","only_debsecan":"CVE solo debsecan","only_oval":"CVE solo OVAL","union":"CVE univoche complessive"}
 }
 MODES={"debsecan","oval","vulnerabilities","vulnerabilities-all"}
 
@@ -28,7 +28,9 @@ def metrics(module,lines):
         # Only exact canonical lines in the private, current helper output.
         line=line.rstrip("\r\n")
         match=re.fullmatch(r"([^:]+):[ \t]+([0-9]{1,12})",line)
-        if not match: continue
+        if not match:
+            require(not any(line.startswith(label+":") for label in labels), "metrica malformata")
+            continue
         label,value=match.groups()
         if label in labels:
             key=labels[label]
@@ -42,7 +44,8 @@ def metrics(module,lines):
             elif label=="  true" and group:
                 require(positive[group] is None,"positivi OVAL duplicati")
                 positive[group]=number(value)
-    require(set(values)==set(FIELDS[module]),"metriche mancanti")
+    optional = M["TEMP_KEYS"] if module in ("debsecan","cve_correlation") else set()
+    require(set(FIELDS[module])-optional <= set(values) <= set(FIELDS[module]),"metriche mancanti")
     if module=="oval":
         require("Definizioni patch" in positive and all(v is not None for v in positive.values()),"classi OVAL mancanti")
         values["positive_definitions"]=sum(positive.values())
@@ -59,7 +62,7 @@ def decode(data):
         pos+=12
         require(module in FIELDS and module not in result and started in ("0","1"),"evento non valido")
         ok,warn,err,skip,feed,n=map(number,(ok,warn,err,skip,feed,n))
-        require(n%2==0 and n<=12 and pos+n<=len(fields),"numero metriche incoerente")
+        require(n%2==0 and n<=2*len(FIELDS[module])+ (2 if module=="oval" else 0) and pos+n<=len(fields),"numero metriche incoerente")
         values={}
         for i in range(pos,pos+n,2):
             key=fields[i]; require(key not in values,"metrica duplicata")

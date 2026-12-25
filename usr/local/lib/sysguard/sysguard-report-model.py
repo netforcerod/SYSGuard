@@ -7,6 +7,8 @@ from copy import deepcopy
 from datetime import datetime
 
 SCHEMA_VERSION = 1
+TEMP_SCHEMA_VERSION = 2
+TEMP_KEYS = {"unique_temp_ids", "temp_findings"}
 MODULES = ("aide", "rkhunter", "lynis", "debsecan", "oval", "cve_correlation")
 STATES = {"OK", "WARNING", "ERROR", "SKIPPED", "NOT_APPLICABLE", "NOT_REQUESTED", "NOT_RUN"}
 NO_RESULT = {"SKIPPED", "NOT_APPLICABLE", "NOT_REQUESTED", "NOT_RUN"}
@@ -38,19 +40,26 @@ def validate_metrics(module, metrics):
         "aide": {"added", "removed", "changed"},
         "rkhunter": {"warning_messages"},
         "lynis": {"hardening_index", "tests_executed", "tests_skipped", "warnings", "suggestions"},
-        "debsecan": {"raw_findings", "unique_cves", "report", "review", "ignore"},
+        "debsecan": {"raw_findings", "unique_cves", "report", "review", "ignore"} | TEMP_KEYS,
         "oval": {"feed_definitions", "positive_definitions"},
-        "cve_correlation": {"unique_debsecan", "unique_oval", "common", "only_debsecan", "only_oval", "union"},
+        "cve_correlation": {"unique_debsecan", "unique_oval", "common", "only_debsecan", "only_oval", "union"} | TEMP_KEYS,
     }[module]
     require(set(metrics) <= keys, "metrica non prevista")
     require(all(v is None or uint(v) for v in metrics.values()), "metrica non valida")
+    if TEMP_KEYS & set(metrics):
+        require(TEMP_KEYS <= set(metrics) and all(uint(metrics[k]) for k in TEMP_KEYS), "metriche TEMP incomplete")
+        unique, raw = metrics["unique_temp_ids"], metrics["temp_findings"]
+        require(unique <= raw and bool(unique) == bool(raw), "contatori TEMP incoerenti")
+        if module == "debsecan":
+            require(all(uint(metrics.get(k)) for k in ("raw_findings", "unique_cves", "review")), "metriche debsecan incomplete")
+            require(raw <= metrics["review"] and raw + metrics["unique_cves"] <= metrics["raw_findings"], "copertura TEMP incoerente")
     if metrics.get("hardening_index") is not None:
         require(metrics["hardening_index"] <= 100, "indice Lynis fuori intervallo")
     if module == "debsecan" and all(metrics.get(k) is not None for k in ("raw_findings", "report", "review", "ignore")):
         require(metrics["raw_findings"] == sum(metrics[k] for k in ("report", "review", "ignore")), "azioni debsecan incoerenti")
     if module == "oval" and all(metrics.get(k) is not None for k in ("feed_definitions", "positive_definitions")):
         require(metrics["positive_definitions"] <= metrics["feed_definitions"], "positivi OVAL incoerenti")
-    if module == "cve_correlation" and all(metrics.get(k) is not None for k in keys):
+    if module == "cve_correlation" and all(metrics.get(k) is not None for k in keys - TEMP_KEYS):
         require(metrics["unique_debsecan"] == metrics["common"] + metrics["only_debsecan"], "correlazione Debian incoerente")
         require(metrics["unique_oval"] == metrics["common"] + metrics["only_oval"], "correlazione OVAL incoerente")
         require(metrics["union"] == metrics["common"] + metrics["only_debsecan"] + metrics["only_oval"], "unione incoerente")
@@ -69,6 +78,10 @@ def validate_record(record):
         require(record.get(k) is None or uint(record[k]), "campo numerico non valido")
     require(record.get("configuration") is None or safe_text(record["configuration"]), "configurazione non valida")
     validate_metrics(module, record["metrics"])
+    if module == "debsecan" and record["metrics"].get("temp_findings",0):
+        require(status == "WARNING", "segnalazioni TEMP senza avviso")
+    if module == "cve_correlation" and record["metrics"].get("temp_findings",0):
+        require(status == "OK" and record.get("helper_exit") == 10, "esito informativo TEMP incoerente")
     extra=record.get("legacy_config_ok",0)
     require(uint(extra) and extra<=1 and (extra==0 or (module=="aide" and status in ("OK","WARNING","ERROR"))), "contatore configurazione legacy incoerente")
     if status in NO_RESULT:
@@ -152,7 +165,15 @@ def snapshot(*, run_id, host, mode, log_path, records, sysguard_version,
         for r in records:
             if r["module"] in ("debsecan","oval","cve_correlation"):
                 require(r["status"]=="NOT_REQUESTED", "motore online in audit offline")
-    result = {"schema_version":SCHEMA_VERSION,"run_id":run_id,"host":host,"scope":"host",
+    by_module = {r["module"]: r for r in records}
+    db, cor = by_module["debsecan"], by_module["cve_correlation"]
+    dm, cm = db["metrics"], cor["metrics"]
+    extended = any(TEMP_KEYS & set(r["metrics"]) for r in records)
+    if extended and cor["status"] == "OK":
+        require(TEMP_KEYS <= set(dm) and TEMP_KEYS <= set(cm), "correlazione TEMP incompleta")
+        require(all(dm[k] == cm[k] for k in TEMP_KEYS), "correlazione TEMP discordante")
+        require(dm.get("unique_cves") == cm.get("unique_debsecan"), "correlazione CVE discordante")
+    result = {"schema_version":TEMP_SCHEMA_VERSION if extended else SCHEMA_VERSION,"run_id":run_id,"host":host,"scope":"host",
             "mode":mode,"log_path":log_path,"sysguard_version":sysguard_version,
             "platform":deepcopy(platform),"started_utc":started_utc,"finished_utc":finished_utc,
             "duration_ms":duration_ms,"records":deepcopy(records),"global_errors":global_errors,

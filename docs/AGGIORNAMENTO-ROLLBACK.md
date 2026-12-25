@@ -1,6 +1,6 @@
 # Aggiornamento e rollback
 
-I manifest PAYLOAD e MAN-PAYLOAD documentano v2.4.4 nel layout manuale;
+I manifest PAYLOAD e MAN-PAYLOAD documentano v2.4.5 nel layout manuale;
 i manifest BASE documentano v2.4.3. Per il pacchetto Debian si applica
 la proiezione verificata descritta in packaging/README.md.
 Le procedure v242 e v243 seguenti sono storiche, non applicabili
@@ -50,6 +50,23 @@ nuova migrazione da /usr/local. Conservare il pacchetto -1 verificato;
 un eventuale rollback vincolato a -1 richiede prima il ritorno esplicito
 a quella revisione e le relative verifiche di integrità. Non riutilizzare
 un helper di rollback su una versione diversa da quella prevista.
+
+## Aggiornamento Debian 2.4.4-2 -> 2.4.5-1
+
+Stesso layout, percorsi conffile e dati operativi; non occorre ripetere la
+migrazione da /usr/local. Il modello debsecan.whitelist cambia nei commenti
+(senza regole attive). Se dpkg chiede di sostituire una whitelist locale,
+esaminare le differenze e conservare le regole personalizzate salvo scelta
+esplicita. Non forzare la sostituzione di configurazioni locali. Sospendere audit concorrenti e schedulazioni,
+salvare il .deb precedente da fonte verificata e fare backup di
+configurazioni e dati. Verificare provenienza, hash e versione del
+nuovo .deb. Usare APT/dpkg, senza sovrascrivere a mano file posseduti
+dal pacchetto. Verificare versione, integrità, Doctor e audit; in caso
+di necessità il downgrade va autorizzato esplicitamente con un pacchetto
+precedente verificato. Non promuovere baseline AIDE automaticamente.
+Il downgrade non cancella i report già pubblicati: i JSON v2 restano
+validi con il rispettivo schema, che va conservato separatamente se necessario.
+Non riutilizzare i vecchi helper di deploy manuale.
 
 ## Procedura v2.4.2 -> v2.4.3
 

@@ -1,3 +1,13 @@
+sysguard (2.4.5-1) unstable; urgency=medium
+
+  * Accept Debian temporary vulnerability identifiers (TEMP) separately from CVE.
+  * Require review for TEMP without applying CVE whitelist rules.
+  * Keep CVE correlation independent; expose TEMP counters in report schema v2.
+  * Preserve schema v1 and operational data; extend regression coverage.
+  * Document the inactive debsecan whitelist template and reserved IGNORE action.
+
+ -- Rodolfo Greco (NetForce) <maintainer@sysguard.dev>  Fri, 25 Dec 2026 00:00:00 +0000
+
 sysguard (2.4.4-2) unstable; urgency=medium
 
   * Clarify first-installation AIDE defaults and explicit database lifecycle.

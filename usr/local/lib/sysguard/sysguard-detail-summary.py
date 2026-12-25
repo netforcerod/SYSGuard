@@ -11,17 +11,18 @@ MAX_DIAGNOSTICS = 8
 NUMERIC = {
     "debsecan-raw": (),
     "debsecan-analysis": (
-        "Segnalazioni complessive", "CVE univoche", "Pacchetti coinvolti",
+        "Segnalazioni complessive", "CVE univoche", "TEMP univoci", "Segnalazioni TEMP", "Pacchetti coinvolti",
         "  Debian standard/security", "  Debian Backports",
         "  Repository di terze parti", "  Provenienza sconosciuta",
         "  Provenienza ambigua", "  REPORT", "  REVIEW", "  IGNORE",
-        "  Gruppi", "  Coppie CVE/gruppo", "  Ripetizioni aggregabili"),
+        "  Gruppi", "  Coppie CVE/gruppo", "  Coppie TEMP/gruppo", "  Ripetizioni aggregabili"),
     "oval": (
         "Definizioni feed", "Definizioni patch", "Definizioni vulnerability",
         "  true", "  false", "  not applicable", "  error", "  unknown",
         "  not evaluated", "  Dettagli strutturati registrati"),
     "correlation": (
         "Segnalazioni grezze debsecan --only-fixed", "CVE univoche debsecan",
+        "TEMP univoci debsecan", "Segnalazioni TEMP debsecan",
         "Definizioni positive OVAL", "CVE univoche OVAL", "CVE comuni",
         "CVE solo debsecan", "CVE solo OVAL", "CVE univoche complessive",
         "Definizioni OVAL positive senza riferimento CVE"),
@@ -32,7 +33,8 @@ EXACT = {
         "RISULTATI ANALISI DEBSECAN", "Distribuzione per provenienza:",
         "Classificazione operativa:", "Esclusioni IGNORE non ancora abilitate.",
         "Aggregazione informativa per sorgente/versione/provenienza:",
-        "  Aggregazione informativa: nessuna segnalazione esclusa."),
+        "  Aggregazione informativa: nessuna segnalazione esclusa.",
+        "  Identificativi TEMP: revisione obbligatoria; whitelist CVE non applicata."),
     "oval": ("Timestamp senza fuso: interpretato come UTC.",
              "Verifica risultati XML...",
              "Attendibilita temporale feed: STRICT",
@@ -40,6 +42,7 @@ EXACT = {
     "correlation": (
         "CORRELAZIONE INFORMATIVA CVE DEBSECAN / OVAL",
         "Confronto per CVE, non per pacchetto/versione; nessuna esclusione.",
+        "TEMP: evidenze Debian da revisionare, non correlabili per CVE; dettagli nel log grezzo debsecan.",
         "Assenza nell'altro motore non equivale a falso positivo o a sistema sicuro.",
         "Confronto di snapshot: contemporaneita e origine degli input non certificate."),
 }
@@ -52,7 +55,7 @@ OVAL_PREFIX = (
     "Opzioni validazione OpenSCAP: ", "Validazione XSD OpenSCAP (timeout ",
     "Scansione OpenSCAP (timeout ", "Durata scansione: ",
 )
-DETAIL_ID = re.compile(r"\bCVE-\d{4}-\d+|\boval:[^\s]+", re.I)
+DETAIL_ID = re.compile(r"\bCVE-\d{4}-\d+|\bTEMP-[0-9]{7,}-[0-9A-F]{6}\b|\boval:[^\s]+", re.I)
 
 
 def physical_lines(stream):

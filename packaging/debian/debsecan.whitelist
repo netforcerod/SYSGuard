@@ -1,2 +1,32 @@
-# Nessuna esclusione predefinita. Consultare la documentazione della whitelist
-# prima di introdurre regole locali.
+# ============================================================
+# SYSGuard - Debsecan Whitelist
+# ============================================================
+#
+# Formato:
+# PACKAGE | SOURCE | REPOSITORY | VERSION | ARCH | CVE | ACTION
+#
+# Azioni:
+# report = segnalazione ordinaria
+# review = segnalazione da verificare
+# ignore = riservata; se applicata genera un errore operativo
+#          (le esclusioni operative non sono abilitate)
+#
+# * = qualsiasi valore del campo (no wildcard parziali)
+#
+# Gli identificativi TEMP sono sempre classificati REVIEW
+# e non sono soggetti alle regole della whitelist CVE.
+#
+# Anche REPORT e REVIEW contribuiscono agli avvisi di audit.
+# Le evidenze originali sono conservate negli archivi analitici.
+#
+# Backports e repository terzi riconosciuti: REVIEW di default.
+# Provenienza sconosciuta o ambigua: REVIEW, indipendentemente
+# dalle regole della whitelist.
+#
+# === ESEMPI NON ATTIVI ===
+#
+# * | linux | bookworm-backports | * | * | * | review
+# * | php8.2 | packages.sury.org | * | * | * | review
+#
+# Nessuna regola attiva predefinita.
+# ============================================================

@@ -2,7 +2,7 @@
 
 ![SYSGuard architecture](assets/sysguard-architecture.svg)
 
-Il diagramma rappresenta la v2.4.4, non funzionalità future. Doctor/--plan
+Il diagramma rappresenta la v2.4.5, non funzionalità future. Doctor/--plan
 è un percorso diagnostico separato, non uno scanner. La correlazione
 CVE è interna e richiede entrambi i risultati validi su Debian. I dati
 AIDE sono persistenti: solo operazioni esplicite gestiscono i candidati
@@ -14,7 +14,9 @@ e ne confermano la promozione.
 - Scanner esterni: dipendenze native della piattaforma; debsecan su Debian,
   OVAL su Debian/Ubuntu, AIDE, rkhunter, Lynis secondo disponibilità.
 - Modello report: uno snapshot condiviso da console, TXT e JSON. Campi non
-  disponibili non equivalgono a zero. La correlazione non esclude segnalazioni.
+  disponibili non equivalgono a zero. Le evidenze TEMP sono separate dalle
+  CVE e non entrano negli insiemi della correlazione. La correlazione non
+  esclude segnalazioni dagli archivi.
 - Dati operativi: separati dal codice. Profili, configurazioni, log, report,
   database AIDE e lock non appartengono al repository.
 - Pubblicazione operatore: processi dedicati non privilegiati per preflight

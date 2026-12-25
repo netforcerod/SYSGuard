@@ -1,4 +1,4 @@
-.TH SYSGUARD-V2 1 "22 dicembre 2026" "SYSGuard 2.4.4" "Manuale dell'amministratore"
+.TH SYSGUARD-V2 1 "25 dicembre 2026" "SYSGuard 2.4.5" "Manuale dell'amministratore"
 .SH NOME
 sysguard-v2 \- orchestratore modulare di audit di sicurezza Linux
 .SH SINTASSI
@@ -32,7 +32,8 @@ Audit di sicurezza Lynis.
 .TP
 .B \-\-debsecan
 Scansione Debian con debsecan in modalità only-fixed e classificazione
-informativa. Non applicabile a Ubuntu.
+informativa. Gli identificativi TEMP Debian sono distinti dalle CVE,
+sempre in REVIEW e non soggetti a whitelist CVE. Non applicabile a Ubuntu.
 .TP
 .B \-\-vulnerabilities
 Debian: debsecan, oppure OVAL se debsecan non è disponibile.

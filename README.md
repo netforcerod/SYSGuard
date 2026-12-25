@@ -6,7 +6,7 @@ SYSGuard coordina strumenti di audit Linux già esistenti, centralizzando selezi
 diagnostica, esiti, attendibilità e report. Non sostituisce gli scanner nativi e
 non certifica la sicurezza del sistema.
 
-Versione **v2.4.4**. Il pacchetto nativo Debian `sysguard_2.4.4-2_all.deb`
+Versione **v2.4.5**. Il pacchetto nativo Debian `sysguard_2.4.5-1_all.deb`
 separa il software dalle configurazioni e dai dati operativi.
 Per le nuove installazioni è disponibile il repository APT ufficiale
 `https://deb.sysguard.dev`.
@@ -25,9 +25,10 @@ il pacchetto rifiuta la presenza della precedente CLI.
 - Integrità filesystem AIDE con profili e database indipendenti.
 - rkhunter e Lynis con configurazioni native o esplicite.
 - debsecan e OpenSCAP OVAL, correlazione informativa CVE su Debian.
+- Identificativi TEMP Debian distinti dalle CVE, sempre da revisionare.
 - Verifiche temporali dei feed, modalità Debian con riserva esplicita.
 - Diagnostica piattaforma, preflight configurazioni, lock e pulizia.
-- Report console, TXT e JSON schema 1; preflight destinazione e pubblicazione opzionale come operatore sudo.
+- Report console, TXT e JSON schema 1/2 (v2 con metriche TEMP); preflight destinazione e pubblicazione opzionale come operatore sudo.
 - Log principale compatto per vulnerabilità e archivi analitici privati per audit.
 - Doctor consultivo (`--doctor --plan`), preflight delle dipendenze e moduli opzionali.
 - Pacchetto Debian con dipendenze essenziali, suggerimenti opzionali e conffile.
@@ -36,7 +37,10 @@ il pacchetto rifiuta la presenza della precedente CLI.
 Piattaforme obiettivo x86_64: Debian 12/13; Ubuntu 22.04/24.04/26.04 LTS.
 Collaudi v2.4.4: RC2 con audit offline e online reali nei container delle
 cinque piattaforme; migrazione e rollback RC1 in laboratorio Debian 12.
-Gate offline 34 gruppi, 1933 casi cumulativi, schema JSON separato.
+Collaudi v2.4.5: gate offline 37 gruppi, 1989 casi cumulativi
+e 15 verifiche schema JSON, replay di un output debsecan storico,
+audit reale in staging e collaudo dopo aggiornamento su NetForce (Debian 12).
+Le prove sulle cinque piattaforme della v2.4.4 sono storiche.
 I container non replicano un audit di un host completo.
 
 ## Installazione
@@ -57,7 +61,7 @@ sysguard-v2 --version
 sudo sysguard-v2 --doctor --plan
 ```
 
-L'installazione APT minimale è stata collaudata sulle cinque piattaforme
+L'installazione APT minimale della v2.4.4 è stata collaudata sulle cinque piattaforme
 obiettivo amd64. Gli scanner restano opzionali e nessuna baseline AIDE
 attendibile viene creata automaticamente.
 

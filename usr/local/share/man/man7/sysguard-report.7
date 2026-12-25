@@ -1,4 +1,4 @@
-.TH SYSGUARD-REPORT 7 "22 dicembre 2026" "SYSGuard 2.4.4" "Manuale dell'amministratore"
+.TH SYSGUARD-REPORT 7 "25 dicembre 2026" "SYSGuard 2.4.5" "Manuale dell'amministratore"
 .SH NOME
 sysguard-report \- interpretazione e pubblicazione degli esiti di audit
 .SH DESCRIZIONE
@@ -17,7 +17,8 @@ Le metriche non disponibili non vengono presentate come zero.
 pubblica un TXT nella directory
 .IR /var/log/sysguard/reports/ ;
 .B \-\-report-format=json
-seleziona lo schema JSON versione 1.
+seleziona il formato JSON. Lo schema è v2 quando sono disponibili
+metriche TEMP, altrimenti v1. Consultare schema_version.
 Con
 .B \-\-report=/percorso/file
 in modalità root si specifica una destinazione assoluta. Le directory genitrici esplicite
@@ -85,7 +86,10 @@ motore non implica un falso positivo né un sistema sicuro.
 L'hardening index Lynis è una metrica del singolo strumento,
 non un punteggio complessivo SYSGuard.
 .SH FINALIZZAZIONE
-Il JSON usa schema_version=1 e distingue il riepilogo dell'audit
+Il JSON usa schema_version=2 quando contiene metriche TEMP;
+negli altri casi mantiene schema_version=1. I campi CVE non
+includono gli identificativi TEMP, che restano in REVIEW.
+Il report distingue il riepilogo dell'audit
 dalla finalizzazione (pulizia, lock e codice del processo nel caso
 di pubblicazione riuscita). Il codice 0 indica esito senza rilievi;
 10 indica avvisi, copertura parziale o riserve; 1 errore operativo.

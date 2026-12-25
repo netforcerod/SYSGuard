@@ -14,10 +14,10 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[1]
 LAYOUT=runpy.run_path(str(ROOT/"packaging/sysguard-layout.py"))
 TEMPLATE=ROOT/"packaging/debian"
-VERSION="2.4.4-2"
-APP_VERSION="2.4.4"
+VERSION="2.4.5-1"
+APP_VERSION="2.4.5"
 FILENAME=f"sysguard_{VERSION}_all.deb"
-EPOCH=int(datetime(2026,12,23,tzinfo=timezone.utc).timestamp())
+EPOCH=int(datetime(2026,12,25,tzinfo=timezone.utc).timestamp())
 CONFIGS=("aide-sysguard-v2.conf","debsecan.whitelist","sysguard.conf")
 DOCS=("copyright","README.Debian")
 
@@ -73,8 +73,8 @@ def populate(root):
         write(root,"usr/share/doc/sysguard/"+name,0o644,read_template(name))
     write(root,"usr/share/doc/sysguard/changelog.Debian.gz",0o644,
           gzip.compress(read_template("changelog"),compresslevel=9,mtime=0))
-    write(root,"usr/share/doc/sysguard/REPORT-SCHEMA-v1.json",0o644,
-          LAYOUT["read_regular"](ROOT,"REPORT-SCHEMA-v1.json"))
+    for schema in ("REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json"):
+        write(root,"usr/share/doc/sysguard/"+schema,0o644,LAYOUT["read_regular"](ROOT,schema))
     write(root,"DEBIAN/preinst",0o755,read_template("preinst"))
     write(root,"DEBIAN/conffiles",0o644,
           "".join("/etc/sysguard/"+n+"\n" for n in CONFIGS).encode("ascii"))
