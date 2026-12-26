@@ -1,5 +1,6 @@
 # Contribuire
 
+La partecipazione segue il [Codice di condotta](CODE_OF_CONDUCT.md).
 Proporre modifiche circoscritte e testabili, con descrizione del perimetro
 e degli eventuali cambiamenti di comportamento. Preservare i codici di
 uscita, il significato delle metriche e la compatibilità documentata.
