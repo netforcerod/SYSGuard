@@ -13,6 +13,13 @@ e sul default. Vedere anche [guida utente](GUIDA-UTENTE.md).
 
 ## Tre casi d'uso
 
+![AIDE multiprofilo: selezione di un profilo per esecuzione, tre perimetri distinti e database indipendenti](assets/aide-multiprofile.svg)
+
+Lo schema rappresenta tre profili gestiti alternativi, non un audit
+simultaneo. Ogni profilo conserva configurazione, baseline, candidato,
+metadati e backup propri; il percorso illustrato da candidato a baseline
+richiede sempre una revisione e una promozione esplicita.
+
 | Profilo | Perimetro illustrativo | Cosa verificare prima di adottarlo |
 | --- | --- | --- |
 | `system` | `/etc/`, `/usr/bin/`, `/usr/sbin/` | Modifiche dovute a pacchetti, aggiornamenti e configurazioni |

@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="920" viewBox="0 0 1280 920" role="img" aria-labelledby="title description">
+  <title id="title">SYSGuard — AIDE multiprofilo</title>
+  <desc id="description">L’operatore seleziona una configurazione per audit. I profili system, website e database hanno perimetri e directory distinti, ciascuno con baseline, candidato, metadati e backup propri. Il ciclo init o update genera un candidato, da revisionare prima della promozione esplicita. Il controllo usa la baseline del singolo profilo.</desc>
+  <defs>
+    <style>
+      text {font-family: "DejaVu Sans", Arial, sans-serif; fill:#f0f3e9;}
+      .title {font-size:34px;font-weight:700;}
+      .subtitle {font-size:18px;fill:#a9b9ac;}
+      .section {font-size:16px;font-weight:700;fill:#b4ff73;letter-spacing:1px;}
+      .label {font-size:24px;font-weight:700;}
+      .body {font-size:18px;fill:#c5d2c3;}
+      .small {font-size:15px;fill:#a9b9ac;}
+      .code {font-family:"DejaVu Sans Mono",monospace;font-size:16px;fill:#f0f3e9;}
+      .panel {fill:#1a271c;stroke:#405342;stroke-width:1.5;}
+      .inner {fill:#121c15;stroke:#405342;stroke-width:1.25;}
+      .line {stroke:#87ad70;stroke-width:2;fill:none;}
+      .arrow {stroke:#87ad70;stroke-width:2;fill:none;marker-end:url(#arrow);}
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#87ad70"/></marker>
+  </defs>
+  <rect width="1280" height="920" rx="18" fill="#0e1511"/>
+  <rect x="36" y="32" width="6" height="65" rx="3" fill="#87ad70"/>
+  <text x="58" y="60" class="title">SYSGuard <tspan fill="#b4ff73">AIDE multiprofilo</tspan></text>
+  <text x="58" y="88" class="subtitle">Perimetri distinti, basi di fiducia indipendenti</text>
+  <rect x="36" y="122" width="1208" height="92" class="panel" rx="10"/>
+  <text x="58" y="153" class="section">OPERATORE · SELEZIONE DEL PROFILO</text>
+  <text x="58" y="185" class="code">--conf-aide=/etc/sysguard/aide-&lt;profilo&gt;.conf</text>
+  <text x="1220" y="185" text-anchor="end" class="body">Un solo profilo per esecuzione</text>
+  <path class="line" d="M640 214 V238 M230 238 H1050"/>
+  <path class="arrow" d="M230 238 V263"/>
+  <path class="arrow" d="M640 238 V263"/>
+  <path class="arrow" d="M1050 238 V263"/>
+  <g id="profile-system">
+    <rect x="36" y="266" width="388" height="376" rx="12" class="panel"/>
+    <rect x="37" y="267" width="386" height="55" rx="10" fill="#243724"/>
+    <text x="58" y="303" class="label" fill="#b4ff73">system</text>
+    <text x="401" y="302" class="small" text-anchor="end">Sistema operativo</text>
+    <text x="58" y="348" class="section">CONFIGURAZIONE</text>
+    <text x="58" y="372" class="code">/etc/sysguard/</text>
+    <text x="58" y="393" class="code">aide-system.conf</text>
+    <text x="58" y="423" class="section">PERIMETRO DI ESEMPIO</text>
+    <text x="58" y="447" class="code">/etc/</text>
+    <text x="58" y="467" class="code">/usr/bin/ · /usr/sbin/</text>
+    <rect x="50" y="502" width="360" height="123" rx="8" class="inner"/>
+    <text x="58" y="525" class="section">ARCHIVIO INDIPENDENTE</text>
+    <text x="58" y="546" class="code">/var/lib/sysguard/</text>
+    <text x="58" y="566" class="code">aide-profiles/system/</text>
+    <text x="58" y="590" class="code">aide.db</text>
+    <text x="401" y="590" class="small" text-anchor="end">baseline</text>
+    <text x="58" y="610" class="code">aide.db.out</text>
+    <text x="401" y="610" class="small" text-anchor="end">candidato</text>
+  </g>
+  <g id="profile-website">
+    <rect x="446" y="266" width="388" height="376" rx="12" class="panel"/>
+    <rect x="447" y="267" width="386" height="55" rx="10" fill="#243724"/>
+    <text x="468" y="303" class="label" fill="#b4ff73">website</text>
+    <text x="811" y="302" class="small" text-anchor="end">Sito web</text>
+    <text x="468" y="348" class="section">CONFIGURAZIONE</text>
+    <text x="468" y="372" class="code">/etc/sysguard/</text>
+    <text x="468" y="393" class="code">aide-website.conf</text>
+    <text x="468" y="423" class="section">PERIMETRO DI ESEMPIO</text>
+    <text x="468" y="447" class="code">/etc/apache2/</text>
+    <text x="468" y="467" class="code">/var/www/example.org/public/</text>
+    <text x="468" y="487" class="small">Esclusioni: upload e cache</text>
+    <rect x="460" y="502" width="360" height="123" rx="8" class="inner"/>
+    <text x="468" y="525" class="section">ARCHIVIO INDIPENDENTE</text>
+    <text x="468" y="546" class="code">/var/lib/sysguard/</text>
+    <text x="468" y="566" class="code">aide-profiles/website/</text>
+    <text x="468" y="590" class="code">aide.db</text>
+    <text x="811" y="590" class="small" text-anchor="end">baseline</text>
+    <text x="468" y="610" class="code">aide.db.out</text>
+    <text x="811" y="610" class="small" text-anchor="end">candidato</text>
+  </g>
+  <g id="profile-database">
+    <rect x="856" y="266" width="388" height="376" rx="12" class="panel"/>
+    <rect x="857" y="267" width="386" height="55" rx="10" fill="#243724"/>
+    <text x="878" y="303" class="label" fill="#b4ff73">database</text>
+    <text x="1221" y="302" class="small" text-anchor="end">Configurazioni DB</text>
+    <text x="878" y="348" class="section">CONFIGURAZIONE</text>
+    <text x="878" y="372" class="code">/etc/sysguard/</text>
+    <text x="878" y="393" class="code">aide-database.conf</text>
+    <text x="878" y="423" class="section">PERIMETRO DI ESEMPIO</text>
+    <text x="878" y="447" class="code">/etc/postgresql/</text>
+    <text x="878" y="467" class="code">/usr/local/share/db-admin/</text>
+    <text x="878" y="487" class="small">Esclusi dati DB attivi e WAL</text>
+    <rect x="870" y="502" width="360" height="123" rx="8" class="inner"/>
+    <text x="878" y="525" class="section">ARCHIVIO INDIPENDENTE</text>
+    <text x="878" y="546" class="code">/var/lib/sysguard/</text>
+    <text x="878" y="566" class="code">aide-profiles/database/</text>
+    <text x="878" y="590" class="code">aide.db</text>
+    <text x="1221" y="590" class="small" text-anchor="end">baseline</text>
+    <text x="878" y="610" class="code">aide.db.out</text>
+    <text x="1221" y="610" class="small" text-anchor="end">candidato</text>
+  </g>
+  <text x="640" y="668" class="subtitle" text-anchor="middle">Metadati e backup propri per ciascun profilo · nessun database condiviso</text>
+  <rect x="36" y="695" width="1208" height="155" rx="12" fill="#121c15" stroke="#87ad70" stroke-width="1.7"/>
+  <text x="58" y="724" class="section">CICLO DI FIDUCIA · RIPETUTO SEPARATAMENTE PER OGNI PROFILO</text>
+  <rect x="58" y="742" width="250" height="69" rx="8" class="panel"/>
+  <text x="183" y="770" class="label" text-anchor="middle">init / update</text>
+  <text x="183" y="794" class="small" text-anchor="middle">Generazione candidato</text>
+  <path class="arrow" d="M308 777 H336"/>
+  <rect x="338" y="742" width="305" height="69" rx="8" class="panel"/>
+  <text x="490" y="770" class="label" text-anchor="middle">Revisione</text>
+  <text x="490" y="794" class="small" text-anchor="middle">compare se esiste la baseline</text>
+  <path class="arrow" d="M643 777 H671"/>
+  <rect x="673" y="742" width="255" height="69" rx="8" fill="#243724" stroke="#759a5e"/>
+  <text x="800" y="770" class="label" text-anchor="middle">promote</text>
+  <text x="800" y="794" class="small" text-anchor="middle">Solo con conferma esplicita</text>
+  <path class="arrow" d="M928 777 H956"/>
+  <rect x="958" y="742" width="264" height="69" rx="8" class="panel"/>
+  <text x="1090" y="770" class="label" text-anchor="middle">Baseline</text>
+  <text x="1090" y="794" class="small" text-anchor="middle">Riferimento per i check AIDE</text>
+  <text x="640" y="834" text-anchor="middle" class="small">Mai promuovere automaticamente · le differenze vanno investigate prima di accettarle</text>
+  <text x="36" y="881" class="small">Esempi di profili gestiti; il profilo legacy rimane disponibile.</text>
+  <text x="1244" y="881" text-anchor="end" class="small">SYSGuard · v2.4.5</text>
+  <text x="36" y="903" class="small">L’audit offline può richiamare anche rkhunter e Lynis. Più profili non implicano copertura completa.</text>
+</svg>
