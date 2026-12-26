@@ -146,7 +146,7 @@ richiede un nuovo staging, non un journal riutilizzato.
 Collaudo sintetico (utente non root, sorgenti v2.4.2 verificati):
 
 ```bash
-python3 -I deploy/test-deploy-v243.py /percorso/sorgenti-v2.4.2
+python3 -I tests/deploy/test-deploy-v243.py /percorso/sorgenti-v2.4.2
 ```
 
 Diciotto scenari verificano aggiornamento, ripristino, nuovi percorsi,

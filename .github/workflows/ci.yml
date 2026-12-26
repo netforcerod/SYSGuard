@@ -17,9 +17,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-jsonschema man-db groff-base
+      - name: Repository layout
+        run: /usr/bin/python3 -I tests/meta/test-repository-layout.py
       - name: Offline regression
         run: |
           /usr/bin/python3 -I -c 'from jsonschema import Draft202012Validator'
-          /usr/bin/python3 -I sysguard-run-consolidation.py
+          /usr/bin/python3 -I tests/run-all.py
       - name: Manual pages
-        run: /usr/bin/python3 -I test-manuals.py --require-render
+        run: /usr/bin/python3 -I tests/documentation/test-manuals.py --require-render
