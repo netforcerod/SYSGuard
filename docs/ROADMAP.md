@@ -11,7 +11,11 @@
   release candidate e aggiornamento/rollback verificati.
 - Evoluzioni successive: localizzazione inglese; report HTML con dettagli
   strutturati e navigabili, senza esporre log o dati sensibili automaticamente.
-- v2.5: valutazione e integrazione Trivy, inizialmente immagini container
+- Infrastruttura di sviluppo: centralizzazione dei test e valutazione di un
+  GitHub Publisher a ciclo di rilascio indipendente, con controlli CI e
+  approvazione del merge.
+- v2.5: indicatore di attività per terminali interattivi, valutazione e
+  integrazione Trivy, inizialmente immagini container
   locali con perimetro distinto dall'host; correlazione e reporting.
   Valutare il collaudo i386 su host x86_64 dove supportato, senza dichiarare
   l'architettura verificata prima dei test.

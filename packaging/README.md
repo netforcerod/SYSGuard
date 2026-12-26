@@ -85,7 +85,7 @@ deb avverrà in D3. I manifest stabili v243 non vengono modificati.
 Eseguire da sorgenti verificati, senza sudo:
 
 ```sh
-python3 -I -B packaging/test-layout.py
+python3 -I -B tests/packaging/test-layout.py
 stage=$(mktemp -d)
 python3 -I -B packaging/sysguard-layout.py --output "$stage/payload"
 (cd "$stage/payload" && sha256sum -c PAYLOAD-DEB.sha256)
@@ -122,7 +122,7 @@ e attribuzione in copyright. Gli scanner non sono inclusi.
 
 Collaudo rootless:
 ```sh
-python3 -I -B packaging/test-deb.py
+python3 -I -B tests/packaging/test-deb.py
 stage=$(mktemp -d)
 python3 -I -B packaging/build-deb.py --output "$stage/sysguard_2.4.4~rc2-1_all.deb"
 TMPDIR="$stage" dpkg-deb --info "$stage/sysguard_2.4.4~rc2-1_all.deb"

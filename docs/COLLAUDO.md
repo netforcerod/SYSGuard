@@ -3,13 +3,18 @@
 Eseguire dalla radice sorgenti, come utente non privilegiato:
 
 ```bash
-python3 -I sysguard-run-consolidation.py
-python3 -I test-manuals.py --require-render
+python3 -I tests/meta/test-repository-layout.py
+python3 -I tests/run-all.py
+python3 -I tests/documentation/test-manuals.py --require-render
 ```
+
+Il controllo strutturale verifica separatamente organizzazione, runner,
+metadati delle licenze e perimetro del payload. Non incide sui conteggi
+del gate storico. Vedere [tests/README.md](../tests/README.md).
 
 Il gate di regressione verifica 37 gruppi, 1989 casi cumulativi (gruppi sovrapposti,
 non test unici), più 15 casi opzionali dello schema JSON se jsonschema è
-disponibile. Il secondo verifica quattro manuali, copertura CLI e rendering
+disponibile. Il runner dei manuali verifica quattro manuali, copertura CLI e rendering
 nativo. I test usano fixture sintetiche e directory temporanee private;
 non eseguono scanner reali né installazioni. I test manifest verificano
 copertura, modi dichiarati e hash dei payload, coerenza versione e

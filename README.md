@@ -124,6 +124,7 @@ man 7 sysguard-report
 - [Archivi dettagli vulnerabilità](docs/LOG-DETTAGLI.md)
 - [Architettura](docs/ARCHITETTURA.md)
 - [Collaudo](docs/COLLAUDO.md)
+- [Struttura delle suite di test](tests/README.md)
 - [Aggiornamento e rollback](docs/AGGIORNAMENTO-ROLLBACK.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)
@@ -132,8 +133,9 @@ man 7 sysguard-report
 - [Segnalazioni di sicurezza](SECURITY.md)
 
 ```bash
-python3 -I sysguard-run-consolidation.py
-python3 -I test-manuals.py --require-render
+python3 -I tests/meta/test-repository-layout.py
+python3 -I tests/run-all.py
+python3 -I tests/documentation/test-manuals.py --require-render
 ```
 
 Eseguire i test offline senza sudo; servono Bash, Python 3 e utility di
