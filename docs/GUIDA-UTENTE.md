@@ -26,6 +26,198 @@ anche se marcati fixed nell'output debsecan. Questo indica la disponibilità
 di una correzione secondo il backend, non lo stato di sicurezza dell'host.
 I contatori TEMP sono separati nei report e i dettagli nativi preservati.
 
+## Riferimento rapido CLI ed esempi operativi
+
+Per iniziare da una nuova installazione, seguire la
+[guida APT](INSTALLATION-APT.it.md). Gli esempi qui sotto utilizzano il
+layout del pacchetto Debian v2.4.5: scegliere **una modalità per esecuzione**,
+seguita dalle opzioni pertinenti. Le righe nelle tabelle sono alternative,
+non uno script da eseguire in sequenza.
+
+Gli audit e le operazioni di manutenzione richiedono root; usare `sudo`
+da un account amministrativo non privilegiato oppure ometterlo se si è già
+root. Le verifiche diagnostiche possono funzionare senza root, ma i dati
+riservati possono risultare non verificabili. Il lock comune impedisce audit
+od operazioni SYSGuard concorrenti; non cancellare il file di lock.
+
+### Informazioni, diagnostica e inventario
+
+| Esempio | Quando utilizzarlo |
+|---|---|
+| `sysguard-v2 --version` | Versione applicativa, senza leggere configurazioni o avviare audit |
+| `sysguard-v2 --help` | Sintassi e opzioni disponibili nella versione installata |
+| `sysguard-v2 -h` | Alias di help; anche senza argomenti viene mostrato l'aiuto |
+| `sysguard-v2 --system-info` | Sistema, architettura e backend previsto; non è una certificazione |
+| `sysguard-v2 --doctor` | Inventario delle dipendenze e preflight configurazioni; nessuna scansione |
+| `sudo sysguard-v2 --doctor --plan` | Piano consultivo con metadati APT/dpkg locali; nessuna riparazione automatica |
+| `sudo sysguard-v2 --config-check` | Verifica risoluzione e metadati delle configurazioni selezionate |
+| `sudo sysguard-v2 --list-aide-profiles` | Inventario sintetico AIDE, legacy e profili gestiti |
+| `sudo sysguard-v2 --list-aide-profiles --verbose` | Inventario dettagliato, inclusi database, candidato e backup se accessibili |
+
+`--version` deve essere usato da solo. Il codice 0 di Doctor o del preflight
+non è un esito di scansione; `AVAILABLE` e `ELIGIBLE` non significano
+che l'host sia integro. `--plan` non è un'opzione di riparazione.
+L'inventario senza accesso sufficiente restituisce 10 e suggerisce di
+rieseguire come root; consultare sempre il motivo riportato.
+
+### Audit di sistema
+
+| Esempio | Perimetro richiesto |
+|---|---|
+| `sudo sysguard-v2 --check` | Audit generale: controlli locali e backend vulnerabilità online applicabile |
+| `sudo sysguard-v2 --offline` | AIDE, rkhunter e Lynis applicabili, senza il backend vulnerabilità online |
+| `sudo sysguard-v2 --rkhunter` | Solo controllo rkhunter |
+| `sudo sysguard-v2 --lynis` | Solo audit Lynis |
+
+`--offline` non impone un isolamento di rete agli strumenti nativi.
+I moduli opzionali mancanti sono segnalati come saltati, non positivi;
+un modulo richiesto esplicitamente e non disponibile è un errore.
+Se si invoca SYSGuard con un profilo alternativo esplicito, il relativo
+modulo è richiesto anche nell'audit combinato. Un audit senza scansioni
+eseguibili non può risultare positivo.
+
+### Audit vulnerabilità
+
+| Esempio | Piattaforma e comportamento |
+|---|---|
+| `sudo sysguard-v2 --vulnerabilities` | Automatico: Debian usa debsecan, oppure OVAL se debsecan è assente; Ubuntu usa OVAL |
+| `sudo sysguard-v2 --vulnerabilities-all` | Debian usa entrambi i motori applicabili e correla le CVE se entrambi producono risultati validi; Ubuntu usa solo OVAL |
+| `sudo sysguard-v2 --debsecan` | Seleziona debsecan su Debian 12/13; non applicabile a Ubuntu |
+| `sudo sysguard-v2 --oval` | Seleziona esplicitamente OpenSCAP OVAL e il feed della distribuzione |
+
+Questi comandi richiedono connettività ai feed pertinenti. La selezione
+automatica non passa a un altro motore dopo un errore del backend.
+La correlazione è informativa, per identificativo CVE: non confronta
+automaticamente la stessa coppia pacchetto/versione e non include TEMP come CVE.
+I risultati dipendono dalla copertura e dall'attendibilità dei feed.
+
+In caso di specifica anomalia temporale del feed Debian (offset `-04:00`),
+solo dopo revisione della diagnostica, l'operatore può autorizzare la
+compatibilità circoscritta con uno dei seguenti comandi **su Debian**:
+
+| Esempio | Effetto |
+|---|---|
+| `sudo sysguard-v2 --oval --allow-debian-feed-time-anomaly` | OVAL con eccezione temporale esplicita |
+| `sudo sysguard-v2 --vulnerabilities-all --allow-debian-feed-time-anomaly` | Verifica di entrambi i motori applicabili con la stessa eccezione OVAL |
+
+L'eccezione non disabilita altre verifiche e non trasforma l'ipotesi in
+un timestamp confermato. L'esito con riserva resta dichiarato; non usarla
+come opzione abituale né per correggere problemi di rete.
+
+### Selezione delle configurazioni
+
+Nei seguenti esempi i file alternativi sono illustrativi e devono essere
+predisposti e revisionati prima dell'uso. Non vengono creati automaticamente.
+I percorsi devono essere assoluti, canonici e affidabili. La scelta CLI
+prevale su `sysguard.conf`, che a sua volta prevale sui default.
+
+| Esempio | Selezione |
+|---|---|
+| `sudo sysguard-v2 --offline --conf-aide=legacy` | Usa esplicitamente la configurazione AIDE storica di SYSGuard |
+| `sudo sysguard-v2 --config-check --conf-aide=/etc/sysguard/aide-website.conf` | Preflight metadati del profilo website (non convalida semantica completa) |
+| `sudo sysguard-v2 --offline --conf-aide=/etc/sysguard/aide-website.conf` | Audit locale con un solo profilo AIDE alternativo già inizializzato |
+| `sudo sysguard-v2 --rkhunter --conf-rkhunter=default` | Delega al motore la selezione nativa |
+| `sudo sysguard-v2 --rkhunter --conf-rkhunter=/etc/sysguard/rkhunter-audit.conf` | File rkhunter alternativo predisposto dall'operatore |
+| `sudo sysguard-v2 --lynis --conf-lynis=default` | Delega al motore la selezione nativa |
+| `sudo sysguard-v2 --lynis --conf-lynis=/etc/sysguard/lynis-audit.prf` | Profilo Lynis alternativo predisposto dall'operatore |
+| `sudo sysguard-v2 --doctor --plan --conf-aide=/etc/sysguard/aide-website.conf` | Diagnostica consultiva della selezione |
+
+Più selezioni pertinenti sono combinabili, ad esempio:
+
+```bash
+sudo sysguard-v2 --config-check --conf-aide=legacy --conf-rkhunter=default --conf-lynis=default
+sudo sysguard-v2 --offline --conf-aide=legacy --conf-rkhunter=default --conf-lynis=default
+```
+
+Il primo comando è diagnostico, il secondo avvia audit effettivi: eseguirlo
+solo dopo aver valutato la diagnostica e lo stato delle configurazioni.
+`--conf-aide` è ammesso anche per `--init`, `--update`, `--compare`,
+`--promote`; `--conf-rkhunter` anche per `--rkhunter-propupd`. Tutte le
+opzioni di configurazione sono ammesse con `--check`, `--offline`,
+`--doctor` e `--config-check`. Non sono pertinenti ai soli audit vulnerabilità.
+Per il percorso AIDE alternativo, il preflight diagnostico può riportare
+`AIDE_CONTRACT_PENDING` (codice 10): il contratto operativo va ancora verificato.
+
+### Manutenzione AIDE e proprietà rkhunter
+
+Questi comandi non sono normali audit e possono creare o modificare dati
+operativi. Predisporre la configurazione, i percorsi e i backup, poi
+scegliere l'operazione coerente con lo stato effettivo del profilo.
+Consultare [AIDE multiprofilo](AIDE-MULTIPROFILO.md) per i modelli e i requisiti.
+
+| Esempio | Operazione |
+|---|---|
+| `sudo sysguard-v2 --init` | Prima generazione di un candidato legacy, se non esistono database operativi |
+| `sudo sysguard-v2 --update` | Genera un candidato da una baseline esistente senza sostituirla |
+| `sudo sysguard-v2 --compare` | Confronta baseline e candidato esistenti |
+| `sudo sysguard-v2 --promote` | Promozione del candidato dopo revisione e conferma esplicita |
+| `sudo sysguard-v2 --init --conf-aide=/etc/sysguard/aide-website.conf` | Primo candidato del profilo website, solo se predisposto e vuoto |
+| `sudo sysguard-v2 --update --conf-aide=/etc/sysguard/aide-website.conf` | Candidato di aggiornamento website, se baseline disponibile e nessun candidato pendente |
+| `sudo sysguard-v2 --compare --conf-aide=/etc/sysguard/aide-website.conf` | Confronto indipendente del profilo website |
+| `sudo sysguard-v2 --promote --conf-aide=/etc/sysguard/aide-website.conf` | Promozione del solo profilo website, dopo revisione e conferma |
+| `sudo sysguard-v2 --rkhunter-propupd` | Aggiorna interattivamente le proprietà rkhunter, solo dopo indagine e autorizzazione |
+| `sudo sysguard-v2 --rkhunter-propupd --conf-rkhunter=/etc/sysguard/rkhunter-audit.conf` | Aggiorna le proprietà riferite alla configurazione alternativa verificata |
+
+Per i primi quattro esempi si assume la selezione AIDE legacy predefinita;
+se il file centrale seleziona un altro profilo, aggiungere `--conf-aide=legacy`
+per tornare esplicitamente a quella storica. Mantenere lo stesso profilo per
+l'intero ciclo. Il candidato non costituisce una nuova base di fiducia fino
+alla promozione. Non ripetere `--init` su database esistenti, non promuovere
+automaticamente e non usare `--rkhunter-propupd` per silenziare avvisi.
+Un file rkhunter alternativo non implica automaticamente un database
+proprietà indipendente come i profili AIDE: verificarne la configurazione nativa.
+
+### Report e presentazione
+
+Solo i comandi di audit ammettono `--report` e le relative opzioni.
+Scegliere una destinazione nuova per ogni esempio esplicito. Vedere
+[report operatore](REPORT-OPERATORE.md) per privilegi, permessi, percorsi e
+comportamento in caso di collisione.
+
+| Esempio | Risultato |
+|---|---|
+| `sudo sysguard-v2 --offline --report` | Report TXT nella destinazione gestita |
+| `sudo sysguard-v2 --check --report --report-format=json` | Report JSON nella destinazione gestita |
+| `sudo sysguard-v2 --vulnerabilities-all --report=/var/log/audit-vulnerabilita.txt --report-format=txt --report-as=root` | Report TXT con destinazione amministrativa assoluta nuova e modalità root esplicita |
+| `sudo sysguard-v2 --offline --report-as=operator --report=./audit-locale.json --report-format=json` | Report JSON nella directory privata di un operatore sudo verificabile; richiede file system compatibile |
+| `sudo sysguard-v2 --lynis --color=auto` | Colori automatici (default) |
+| `sysguard-v2 --doctor --color=always` | Forza colori, anche se l'output è rediretto |
+| `sudo sysguard-v2 --rkhunter --color=never --report` | Console senza colori e report TXT |
+
+`--report-format=txt` è il default e `--report-as=root` è la modalità
+default; entrambe richiedono `--report` (anche con percorso esplicito).
+`--report-as=operator` richiede precisamente `--report=FILE` e un account
+sudo non privilegiato verificabile. Nessun report richiesto autorizza una
+sovrascrittura. Log e report non sono colorati: `--color` cambia la
+presentazione SYSGuard, non gli esiti né gli archivi nativi grezzi.
+
+### Interpretare il risultato e consultare le evidenze
+
+Acquisire il codice del processo immediatamente dopo il comando, ad esempio:
+
+```bash
+rc=0
+sudo sysguard-v2 --offline --report --report-format=json || rc=$?
+printf 'Codice uscita SYSGuard: %s\n' "$rc"
+```
+
+| Codice | Interpretazione |
+|---|---|
+| `0` | Esito senza rilievi nel perimetro dichiarato; per diagnostica e manutenzione leggere il risultato specifico |
+| `10` | Avvisi, copertura parziale, riserva oppure dati diagnostici non verificabili; richiede valutazione |
+| `1` | Errore operativo, inclusi possibili errori di preflight, lock o pubblicazione |
+| `2` | Uso CLI non valido |
+
+Un report può essere pubblicato anche dopo un audit con avvisi o errori
+se il flusso raggiunge la fase prevista. Non è garantito in caso di uso
+errato, lock occupato o interruzione fatale. Un errore del pubblicatore
+non cancella i risultati dei backend: consultare il log.
+
+Per approfondire, leggere il log principale `/var/log/sysguard-v2.log`,
+i percorsi analitici indicati per il singolo audit e la guida agli
+[archivi dettagli vulnerabilità](LOG-DETTAGLI.md). Non confondere la
+correlazione informativa con una certificazione di sicurezza.
+
 ## Configurazione
 Gli esempi si riferiscono al pacchetto Debian: /etc/sysguard,
 /usr/lib/sysguard e /usr/bin/sysguard-v2. Nel layout manuale precedente

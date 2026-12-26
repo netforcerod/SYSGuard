@@ -2,14 +2,15 @@
 
 **Modular Linux Security Audit Orchestrator**
 
+[Sito ufficiale](https://www.sysguard.dev/)
+
 SYSGuard coordina strumenti di audit Linux già esistenti, centralizzando selezione,
 diagnostica, esiti, attendibilità e report. Non sostituisce gli scanner nativi e
 non certifica la sicurezza del sistema.
 
 Versione **v2.4.5**. Il pacchetto nativo Debian `sysguard_2.4.5-1_all.deb`
 separa il software dalle configurazioni e dai dati operativi.
-Per le nuove installazioni è disponibile il repository APT ufficiale
-`https://deb.sysguard.dev`.
+Per nuove installazioni consultare la [sezione Installazione](#installazione).
 Per migrare da una precedente installazione manuale in /usr/local,
 seguire una procedura esplicita di backup, migrazione e rollback:
 il pacchetto rifiuta la presenza della precedente CLI.
@@ -45,45 +46,75 @@ I container non replicano un audit di un host completo.
 
 ## Installazione
 
-Repository APT ufficiale: `https://deb.sysguard.dev`.
+Repository APT ufficiale firmato: `https://deb.sysguard.dev`.
+
+**Nuova installazione?** Utilizzare il **SYSGuard Repository Installer v0.1.0**,
+versionato separatamente da SYSGuard. Scaricare e verificare lo script
+seguendo una delle due guide ufficiali prima di eseguirlo:
 
 - [Guida installazione APT (Italiano)](docs/INSTALLATION-APT.it.md)
 - [APT installation guide (English)](docs/INSTALLATION-APT.md)
+- [Installer, firma e checksum](docs/INSTALLATION-APT.it.md#repository-installer-v010)
 - [Installazione alternativa e packaging](packaging/README.md)
 - [Release ufficiali GitHub](https://github.com/netforcerod/SYSGuard/releases)
 
-Dopo aver configurato e verificato il repository seguendo la guida:
+Dalla directory privata contenente l'installer **già verificato**,
+scegliere una delle seguenti modalità:
 
-```bash
-sudo apt update
-sudo apt install --no-install-recommends sysguard
-sysguard-v2 --version
-sudo sysguard-v2 --doctor --plan
-```
+| Obiettivo | Comando |
+|---|---|
+| Installazione minimale | `sudo bash ./install-sysguard-repo.sh` |
+| Solo configurazione APT | `sudo bash ./install-sysguard-repo.sh --repo-only` |
+| Verifica locale | `bash ./install-sysguard-repo.sh --check` |
+| Verifica remota del repository | `bash ./install-sysguard-repo.sh --verify-repo` |
 
-L'installazione APT minimale della v2.4.4 è stata collaudata sulle cinque piattaforme
-obiettivo amd64. Gli scanner restano opzionali e nessuna baseline AIDE
-attendibile viene creata automaticamente.
+Non eseguire direttamente lo script ricevuto dalla rete con privilegi root:
+verificare prima SHA256 e firma digitale tramite una chiave di identità nota.
+L'installer non aggiorna o reinstalla automaticamente SYSGuard già presente;
+per gli aggiornamenti ordinari usare APT.
+
+L'installer e l'installazione APT minimale sono stati collaudati sulle cinque
+piattaforme obiettivo amd64. Il pacchetto è `Architecture: all`, ma il
+supporto ad altre architetture non è ancora collaudato. Gli scanner sono
+opzionali; nessuna baseline AIDE viene creata automaticamente.
 
 ## Utilizzo (dopo installazione verificata)
+
+Primi passi, senza avviare scanner:
 
 ```bash
 sysguard-v2 --version
 sysguard-v2 --help
 sudo sysguard-v2 --doctor --plan
-sudo sysguard-v2 --offline --report
-sudo sysguard-v2 --vulnerabilities-all --report --report-format=json
-# Usare un nome nuovo nella propria directory privata:
-sudo sysguard-v2 --offline --report-as=operator --report=./audit.txt
+sudo sysguard-v2 --config-check
+```
+
+Dopo aver valutato la diagnostica e predisposto le configurazioni, scegliere
+il controllo adatto al proprio perimetro:
+
+| Esempi | Funzione |
+|---|---|
+| `sudo sysguard-v2 --offline --report` | Audit locale con report TXT |
+| `sudo sysguard-v2 --check --report --report-format=json` | Audit generale con report JSON |
+| `sudo sysguard-v2 --vulnerabilities-all --report --report-format=json` | Audit vulnerabilità con tutti i backend applicabili |
+| `sudo sysguard-v2 --offline --report-as=operator --report=./audit.txt` | Report in una propria directory privata, con nome nuovo e privilegi sudo verificabili |
+
+La modalità offline esclude i backend vulnerabilità online, ma non impone
+isolamento di rete agli strumenti nativi. Non promuovere baseline AIDE o
+aggiornare proprietà rkhunter senza revisione delle differenze.
+
+- [Riferimento CLI ed esempi operativi](docs/GUIDA-UTENTE.md#riferimento-rapido-cli-ed-esempi-operativi)
+- [AIDE multiprofilo: casi d'uso e schema visivo](docs/AIDE-MULTIPROFILO.md)
+- [Report operatore: formati, destinazioni e privilegi](docs/REPORT-OPERATORE.md)
+
+Manuali installati (se disponibili sul sistema):
+
+```bash
 man 1 sysguard-v2
 man 5 sysguard.conf
 man 7 sysguard-aide
 man 7 sysguard-report
 ```
-
-La modalità offline esclude i backend vulnerabilità online; consultare la guida
-per perimetro, privilegi e opzioni native. Non promuovere baseline AIDE o
-aggiornare proprietà rkhunter senza revisione delle differenze.
 
 ## Sviluppo e documentazione
 
