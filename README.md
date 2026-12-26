@@ -22,14 +22,14 @@ il pacchetto rifiuta la presenza della precedente CLI.
 
 ## Funzionalità
 
-- Integrità filesystem AIDE con profili e database indipendenti.
+- Integrità filesystem AIDE con profili e database indipendenti: sistemi, siti web, configurazioni di database e altri perimetri scelti dall'operatore.
 - rkhunter e Lynis con configurazioni native o esplicite.
 - debsecan e OpenSCAP OVAL, correlazione informativa CVE su Debian.
 - Identificativi TEMP Debian distinti dalle CVE, sempre da revisionare.
 - Verifiche temporali dei feed, modalità Debian con riserva esplicita.
 - Diagnostica piattaforma, preflight configurazioni, lock e pulizia.
 - Report console, TXT e JSON schema 1/2 (v2 con metriche TEMP); preflight destinazione e pubblicazione opzionale come operatore sudo.
-- Log principale compatto per vulnerabilità e archivi analitici privati per audit.
+- Log principale sintetico e archivi di dettaglio dei backend nativi, ad accesso riservato e organizzati per audit.
 - Doctor consultivo (`--doctor --plan`), preflight delle dipendenze e moduli opzionali.
 - Pacchetto Debian con dipendenze essenziali, suggerimenti opzionali e conffile.
 - Quattro pagine di manuale in italiano.
@@ -88,6 +88,7 @@ aggiornare proprietà rkhunter senza revisione delle differenze.
 ## Sviluppo e documentazione
 
 - [Guida utente](docs/GUIDA-UTENTE.md)
+- [AIDE multiprofilo: casi d'uso ed esempi](docs/AIDE-MULTIPROFILO.md)
 - [Report operatore](docs/REPORT-OPERATORE.md)
 - [Archivi dettagli vulnerabilità](docs/LOG-DETTAGLI.md)
 - [Architettura](docs/ARCHITETTURA.md)
@@ -96,6 +97,7 @@ aggiornare proprietà rkhunter senza revisione delle differenze.
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)
 - [Contribuire](CONTRIBUTING.md)
+- [Codice di condotta](CODE_OF_CONDUCT.md)
 - [Segnalazioni di sicurezza](SECURITY.md)
 
 ```bash

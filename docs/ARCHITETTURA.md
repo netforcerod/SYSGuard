@@ -6,7 +6,8 @@ Il diagramma rappresenta la v2.4.5, non funzionalità future. Doctor/--plan
 è un percorso diagnostico separato, non uno scanner. La correlazione
 CVE è interna e richiede entrambi i risultati validi su Debian. I dati
 AIDE sono persistenti: solo operazioni esplicite gestiscono i candidati
-e ne confermano la promozione.
+e ne confermano la promozione. Per esempi di separazione dei perimetri,
+vedere la [guida AIDE multiprofilo](AIDE-MULTIPROFILO.md).
 
 - CLI Bash: orchestrazione, stato del ciclo di audit, gestione lock e log.
 - Helper Python: piattaforma, configurazioni, profili AIDE, classificazione

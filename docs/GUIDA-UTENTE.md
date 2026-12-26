@@ -108,6 +108,9 @@ Non usare init/promote per nascondere segnalazioni o aggiornare una
 baseline senza indagine.
 
 ## AIDE multiprofilo
+
+Per esempi di utilizzo separato su sistema, sito web e configurazioni di database,
+vedere la [guida AIDE multiprofilo](AIDE-MULTIPROFILO.md).
 Ogni profilo alternativo ha database indipendente:
  /var/lib/sysguard/aide-profiles/<id>/aide.db
  e candidato aide.db.out nella stessa directory. ID minuscolo alfanumerico
