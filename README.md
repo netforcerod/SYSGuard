@@ -118,6 +118,7 @@ man 7 sysguard-report
 
 ## Sviluppo e documentazione
 
+- [Wiki ufficiale](https://github.com/netforcerod/SYSGuard/wiki) · [Sorgenti IT / EN](docs/wiki/README.md)
 - [Guida utente](docs/GUIDA-UTENTE.md)
 - [AIDE multiprofilo: casi d'uso ed esempi](docs/AIDE-MULTIPROFILO.md)
 - [Report operatore](docs/REPORT-OPERATORE.md)

@@ -10,6 +10,7 @@ path = [
     "CONTRIBUTING.md",
     "CODE_OF_CONDUCT.md",
     "docs/AIDE-MULTIPROFILO.md",
+    "docs/wiki/**",
     "docs/examples/aide/*.conf",
     "docs/assets/sysguard-architecture.svg",
     "docs/assets/aide-multiprofile.svg",
