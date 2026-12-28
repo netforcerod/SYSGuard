@@ -191,6 +191,26 @@ Eseguire i test offline senza sudo; servono Bash, Python 3 e utility di
 sistema. Per il rendering e lo schema JSON: man-db, groff-base, python3-jsonschema.
 Nessun audit operativo o installazione viene eseguito da questi runner.
 
+## Sviluppo assistito dall'intelligenza artificiale
+
+SYSGuard è progettato, sviluppato e mantenuto da Rodolfo Greco (NetForce),
+con il contributo di OpenAI ChatGPT quale strumento di collaborazione
+tecnica.
+
+Tale contributo riguarda la progettazione architetturale, lo sviluppo
+software, la revisione del codice, la diagnostica, la documentazione
+e la definizione delle procedure di collaudo e rilascio.
+
+Le decisioni progettuali, la validazione dei risultati e la responsabilità
+delle pubblicazioni rimangono sotto supervisione umana.
+
+Il codice sviluppato con il contributo dell'intelligenza artificiale
+è sottoposto alle procedure di revisione, regressione e validazione
+previste dal progetto.
+
+Per i principi applicati allo sviluppo assistito dall'AI, consultare
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licenza e autore
 
 Autore e fondatore: Rodolfo Greco (NetForce).
