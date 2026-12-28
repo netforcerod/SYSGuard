@@ -111,7 +111,7 @@ class DoctorPlan(unittest.TestCase):
     def test_color_equivalence(self):
         _,plain,_=self.render(fixture(aide="MISSING"))
         _,colored,_=self.render(fixture(aide="MISSING"),mode="always")
-        self.assertIn("\x1b[36m",colored)
+        self.assertIn("\x1b[1;96m",colored)
         self.assertEqual(plain,re.sub(r"\x1b\[[0-9;]*m","",colored))
 
     def test_default_does_not_plan(self):

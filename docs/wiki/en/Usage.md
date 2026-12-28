@@ -11,6 +11,7 @@ applicable configuration. Diagnostics are not a scan.
 |---|---|
 | Identify version and platform | [Information, diagnostics and inventory (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#informazioni-diagnostica-e-inventario) |
 | General or local audit | [System audit (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#audit-di-sistema) |
+| Hardening and rootkit checks | [Dedicated audit (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#audit-dedicato-hardening-e-ricerca-rootkit) |
 | Analyze package vulnerabilities | [Vulnerability audit (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#audit-vulnerabilità) |
 | Select configuration files | [Configuration selection (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#selezione-delle-configurazioni) |
 | Manage a baseline | [AIDE multi-profile](AIDE-multiprofile.md) |
@@ -23,9 +24,19 @@ sysguard-v2 --version
 sysguard-v2 --help
 sudo sysguard-v2 --doctor --plan
 sudo sysguard-v2 --offline
+sudo sysguard-v2 --check-hardening --report
 sudo sysguard-v2 --vulnerabilities
 sudo sysguard-v2 --vulnerabilities-all
 ```
+
+The `--check-hardening` mode runs only rkhunter and Lynis, excluding AIDE
+and online vulnerability checks. It supports backend-specific configuration
+and TXT/JSON reports (schema 3 for JSON). General and offline audit modes
+retain their existing scope.
+
+During longer native operations, an animated activity indicator is shown
+on compatible terminals. It does not represent a completion percentage
+and does not appear in logs or reports.
 
 The online vulnerability modes use the backends applicable to the platform
 and requested mode. Consult the guide before selecting optional modules,

@@ -12,7 +12,7 @@ python3 -I tests/documentation/test-manuals.py --require-render
 | Directory | Responsabilità |
 |---|---|
 | `aide/` | Contratto dei profili, database, ciclo e inventario |
-| `cli/` | Codici di uscita, versione, colori e diagnostica |
+| `cli/` | Codici di uscita, versione, colori, progress, segnali e dispatch CLI |
 | `configuration/` | Preflight, configurazioni, piano audit e dispatcher |
 | `dependencies/` | Requisiti, probe, Doctor e helper di laboratorio |
 | `deploy/` | Collaudi sintetici dei deploy storici |
@@ -26,8 +26,10 @@ python3 -I tests/documentation/test-manuals.py --require-render
 | `rkhunter/` | Configurazione, warning e codici di uscita |
 | `vulnerability/` | Classificatore, OVAL, correlazione e integrazione |
 
-Il runner integrale conserva il perimetro di 37 gruppi e 1989 casi
-cumulativi di v2.4.5, più 15 casi schema JSON (dipendenza sviluppo).
+Il runner integrale della v2.4.6 verifica 41 gruppi e 2049 casi
+cumulativi, più 26 casi schema JSON (dipendenza sviluppo).
+Il gate della v2.4.5 comprendeva 37 gruppi e 1989 casi cumulativi,
+più 15 casi schema JSON.
 I gruppi possono sovrapporsi: questi non sono conteggi di test unici.
 Il controllo strutturale e il rendering dei manuali sono verifiche
 separate. In CI anche schema JSON e rendering sono obbligatori.

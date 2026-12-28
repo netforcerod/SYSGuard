@@ -12,9 +12,12 @@ REQUIRED=[
     ("Piattaforma","tests/platform/sysguard-run-platform-tests.py",608,"platform"),
     ("Storico","tests/historical/run-historical-regression.py",410,"historical"),
     ("Configurazioni","tests/configuration/run-config-tests.py",194,"config"),
+    ("Piano hardening","tests/configuration/sysguard-test-hardening-plan.py",10,"unittest"),
     ("Inventario AIDE","tests/aide/sysguard-test-aide-inventory.py",31,"unittest"),
     ("Colori","tests/cli/sysguard-test-colors.py",25,"unittest"),
     ("Diagnostica colori","tests/cli/sysguard-test-diagnostic-colors.py",14,"unittest"),
+    ("Progress e gestione processi","tests/cli/sysguard-test-progress.py",27,"unittest"),
+    ("Dispatch hardening","tests/cli/sysguard-test-hardening-dispatch.py",11,"unittest"),
     ("Normalizzazione log Lynis","tests/lynis/sysguard-test-lynis-log-normalize.py",14,"unittest"),
     ("Modello report","tests/reporting/lab/sysguard-test-report-model.py",31,"unittest"),
     ("Renderer report","tests/reporting/lab/sysguard-test-report-render.py",24,"unittest"),
@@ -22,6 +25,7 @@ REQUIRED=[
     ("Report offline","tests/reporting/sysguard-test-offline-report.py",17,"unittest"),
     ("Report online","tests/reporting/sysguard-test-online-report.py",21,"unittest"),
     ("Report combinato","tests/reporting/sysguard-test-combined-report.py",21,"unittest"),
+    ("Report hardening","tests/reporting/test-hardening-report.py",12,"unittest"),
     ("Report CLI","tests/reporting/sysguard-test-report-cli.py",40,"unittest"),
     ("Report JSON","tests/reporting/sysguard-test-report-json.py",13,"unittest"),
     ("Consolidamento","tests/meta/sysguard-test-consolidation.py",13,"unittest"),
@@ -47,7 +51,7 @@ REQUIRED=[
     ("Correlazione TEMP","tests/vulnerability/test-correlate-temp.py",21,"unittest"),
     ("Report TEMP","tests/vulnerability/test-report-temp.py",18,"unittest"),
 ]
-OPTIONAL=("Schema JSON (sviluppo)","tests/reporting/sysguard-test-report-schema.py",15,"schema")
+OPTIONAL=("Schema JSON (sviluppo)","tests/reporting/sysguard-test-report-schema.py",26,"schema")
 
 def verified_output(output,rc,expected,kind):
     if rc!=0: return False
@@ -109,7 +113,7 @@ def main():
     else:
         schema_status="NOT_RUN (dipendenza sviluppo non disponibile)"
     print("="*60)
-    print("SYSGUARD - CONSOLIDAMENTO OFFLINE v2.4.5")
+    print("SYSGUARD - CONSOLIDAMENTO OFFLINE v2.4.6")
     print(f"GRUPPI SUPERATI: {sum(results)}/{len(REQUIRED)}")
     print(f"CASI IN GRUPPI SUPERATI: {passed}/{total}")
     print(f"GRUPPI FALLITI: {len(REQUIRED)-sum(results)}")

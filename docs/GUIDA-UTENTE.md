@@ -1,4 +1,4 @@
-# SYSGuard v2.4.5 — Guida utente
+# SYSGuard v2.4.6 — Guida utente
 
 ## Audit e diagnostica
 Piattaforme obiettivo x86_64: Debian 12/13; Ubuntu 22.04/24.04/26.04 LTS.
@@ -12,6 +12,7 @@ evidenze e metadati locali di APT/dpkg: non installa, aggiorna o ripara.
 I moduli mancanti possono essere SKIPPED, mai OK; un perimetro senza
 scansioni eseguibili non puo concludersi positivamente.
 --check esegue audit generale, --offline esclude vulnerabilita online;
+--check-hardening esegue esclusivamente rkhunter e Lynis;
 --rkhunter e --lynis eseguono i singoli scanner.
 --vulnerabilities usa debsecan su Debian e OVAL su Ubuntu (OVAL su Debian
 se debsecan manca); --vulnerabilities-all usa entrambi quando applicabili
@@ -30,7 +31,7 @@ I contatori TEMP sono separati nei report e i dettagli nativi preservati.
 
 Per iniziare da una nuova installazione, seguire la
 [guida APT](INSTALLATION-APT.it.md). Gli esempi qui sotto utilizzano il
-layout del pacchetto Debian v2.4.5: scegliere **una modalità per esecuzione**,
+layout del pacchetto Debian v2.4.6: scegliere **una modalità per esecuzione**,
 seguita dalle opzioni pertinenti. Le righe nelle tabelle sono alternative,
 non uno script da eseguire in sequenza.
 
@@ -66,6 +67,7 @@ rieseguire come root; consultare sempre il motivo riportato.
 |---|---|
 | `sudo sysguard-v2 --check` | Audit generale: controlli locali e backend vulnerabilità online applicabile |
 | `sudo sysguard-v2 --offline` | AIDE, rkhunter e Lynis applicabili, senza il backend vulnerabilità online |
+| `sudo sysguard-v2 --check-hardening` | Hardening e ricerca rootkit: solo rkhunter e Lynis |
 | `sudo sysguard-v2 --rkhunter` | Solo controllo rkhunter |
 | `sudo sysguard-v2 --lynis` | Solo audit Lynis |
 
@@ -75,6 +77,40 @@ un modulo richiesto esplicitamente e non disponibile è un errore.
 Se si invoca SYSGuard con un profilo alternativo esplicito, il relativo
 modulo è richiesto anche nell'audit combinato. Un audit senza scansioni
 eseguibili non può risultare positivo.
+
+### Audit dedicato hardening e ricerca rootkit
+
+La modalità `--check-hardening` coordina rkhunter e Lynis senza
+avviare AIDE, debsecan, OpenSCAP OVAL o correlazione CVE.
+Non modifica le baseline AIDE né aggiorna le proprietà rkhunter.
+
+```bash
+sudo sysguard-v2 --check-hardening
+sudo sysguard-v2 --check-hardening --report
+sudo sysguard-v2 --check-hardening --report --report-format=json
+```
+
+I due backend con configurazione predefinita sono opzionali.
+Se uno è assente, la copertura parziale rimane esplicita;
+se nessuno è eseguibile, l'audit termina con errore.
+
+Sono ammesse configurazioni alternative di rkhunter e Lynis.
+Un backend selezionato con configurazione alternativa diventa
+obbligatorio e il relativo preflight deve essere soddisfatto.
+
+Esempio con file alternativi già predisposti e verificati:
+
+```bash
+sudo sysguard-v2 --check-hardening \
+    --conf-rkhunter=/etc/sysguard/rkhunter-audit.conf \
+    --conf-lynis=/etc/sysguard/lynis-audit.prf \
+    --report --report-format=json
+```
+
+Il report distingue il perimetro richiesto dai quattro moduli
+non richiesti. Il formato JSON usa lo schema 3.
+L'hardening index resta una metrica nativa Lynis,
+non un punteggio complessivo SYSGuard.
 
 ### Audit vulnerabilità
 
@@ -134,7 +170,9 @@ solo dopo aver valutato la diagnostica e lo stato delle configurazioni.
 `--conf-aide` è ammesso anche per `--init`, `--update`, `--compare`,
 `--promote`; `--conf-rkhunter` anche per `--rkhunter-propupd`. Tutte le
 opzioni di configurazione sono ammesse con `--check`, `--offline`,
-`--doctor` e `--config-check`. Non sono pertinenti ai soli audit vulnerabilità.
+`--doctor` e `--config-check`. Con `--check-hardening` sono ammesse
+`--conf-rkhunter` e `--conf-lynis`, ma non `--conf-aide`.
+Le opzioni di configurazione non sono pertinenti ai soli audit vulnerabilità.
 Per il percorso AIDE alternativo, il preflight diagnostico può riportare
 `AIDE_CONTRACT_PENDING` (codice 10): il contratto operativo va ancora verificato.
 
@@ -331,15 +369,27 @@ dichiara dati non verificabili, rc10 e suggerisce di ripetere come root.
 
 ## Presentazione e report
 --color=auto|always|never; auto considera TTY, TERM e NO_COLOR.
-Verde OK, giallo brillante warning, rosso errore, ciano titoli, arancione
-riserva/salto dove supportato (fallback giallo). Stato sempre testuale.
+Verde brillante in grassetto per OK, ciano brillante in grassetto
+per titoli e separatori, giallo brillante per warning, rosso per errori,
+arancione per riserva/salto dove supportato (fallback giallo).
+Lo stato rimane sempre identificabile dal testo.
+
+Durante le operazioni native più lunghe, SYSGuard mostra un indicatore
+di attività animato quando terminale e modalità di presentazione lo
+consentono. Utilizza caratteri Unicode oppure un'alternativa ASCII
+compatibile. Non rappresenta una percentuale di completamento.
+
+L'animazione non viene emessa su output rediretto, terminali non adatti
+o quando la politica di presentazione la disabilita.
+Non compare nei log e nei report e non modifica gli esiti degli scanner.
 Esempi di utilizzo:
 ```bash
 sudo sysguard-v2 --offline --report
 sudo sysguard-v2 --check --report-format=json --report
 sudo sysguard-v2 --vulnerabilities-all --report=/var/log/audit-sysguard.txt --color=never
 ```
-TXT default, JSON schema_version=2 se sono disponibili metriche TEMP;
+TXT default. Per JSON, schema_version=3 con --check-hardening;
+per le altre modalità, schema_version=2 se sono disponibili metriche TEMP,
 altrimenti schema_version=1. Destinazione predefinita
 /var/log/sysguard/reports/ (0700); file root:root 0600, nessuna sovrascrittura;
 destinazioni esplicite assolute, genitori esistenti e affidabili, niente symlink.

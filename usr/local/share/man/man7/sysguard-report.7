@@ -1,4 +1,4 @@
-.TH SYSGUARD-REPORT 7 "25 dicembre 2026" "SYSGuard 2.4.5" "Manuale dell'amministratore"
+.TH SYSGUARD-REPORT 7 "27 dicembre 2026" "SYSGuard 2.4.6" "Manuale dell'amministratore"
 .SH NOME
 sysguard-report \- interpretazione e pubblicazione degli esiti di audit
 .SH DESCRIZIONE
@@ -17,8 +17,11 @@ Le metriche non disponibili non vengono presentate come zero.
 pubblica un TXT nella directory
 .IR /var/log/sysguard/reports/ ;
 .B \-\-report-format=json
-seleziona il formato JSON. Lo schema è v2 quando sono disponibili
-metriche TEMP, altrimenti v1. Consultare schema_version.
+seleziona il formato JSON. Lo schema è v3 per
+.BR \-\-check-hardening ;
+per le altre modalità è v2 quando sono disponibili metriche TEMP,
+altrimenti v1. Consultare schema_version e selezionare lo schema
+corrispondente. I tre schemi sono distribuiti nel pacchetto Debian.
 Con
 .B \-\-report=/percorso/file
 in modalità root si specifica una destinazione assoluta. Le directory genitrici esplicite
@@ -73,6 +76,11 @@ La riserva di attendibilità è distinta dallo stato del controllo.
 STRICT indica il superamento delle verifiche temporali previste;
 DEBIAN_COMPAT indica l'eccezione Debian esplicita e condizionata.
 Nessuno dei due stati certifica da solo la copertura del feed.
+.PP
+Nell'audit hardening sono richiesti rkhunter e Lynis.
+AIDE, debsecan, OpenSCAP OVAL e correlazione CVE sono NOT_REQUESTED.
+Se il preflight globale blocca l'audit, entrambi i backend richiesti
+sono NOT_RUN. Le procedure di scansione avviate non possono superare due.
 .SH METRICHE
 I contatori di controlli OK, avvisi, errori, moduli saltati e
 avvisi attendibilità sono distinti dal numero di procedure avviate.
@@ -86,9 +94,13 @@ motore non implica un falso positivo né un sistema sicuro.
 L'hardening index Lynis è una metrica del singolo strumento,
 non un punteggio complessivo SYSGuard.
 .SH FINALIZZAZIONE
-Il JSON usa schema_version=2 quando contiene metriche TEMP;
-negli altri casi mantiene schema_version=1. I campi CVE non
-includono gli identificativi TEMP, che restano in REVIEW.
+Il JSON usa schema_version=3 per
+.BR \-\-check-hardening ,
+anche se il report documenta un blocco globale di preflight.
+Per gli altri audit usa schema_version=2 quando contiene metriche TEMP,
+altrimenti schema_version=1. I campi CVE non includono gli identificativi
+TEMP, che restano in REVIEW. L'indicatore di attività interattivo
+non fa parte dello snapshot serializzato.
 Il report distingue il riepilogo dell'audit
 dalla finalizzazione (pulizia, lock e codice del processo nel caso
 di pubblicazione riuscita). Il codice 0 indica esito senza rilievi;
@@ -100,6 +112,7 @@ in sicurezza o si interrompe prima di produrre uno snapshot valido.
 .SH ESEMPI
 .nf
 sudo sysguard-v2 \-\-offline \-\-report
+sudo sysguard-v2 \-\-check-hardening \-\-report \-\-report-format=json
 sudo sysguard-v2 \-\-offline \-\-report-as=operator \-\-report=./audit.txt
 sudo sysguard-v2 \-\-vulnerabilities-all \-\-report \-\-report-format=json
 sudo sysguard-v2 \-\-check \-\-report=/var/log/sysguard-audit.txt

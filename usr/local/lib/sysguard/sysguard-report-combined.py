@@ -22,6 +22,7 @@ def preflight_rows(mode):
     selected={
         "check":set(LOCAL)|{"debsecan","oval"},
         "offline":set(LOCAL),
+        "check-hardening":{"rkhunter","lynis"},
         "lynis":{"lynis"}, "rkhunter":{"rkhunter"},
         "debsecan":{"debsecan"}, "oval":{"oval"},
         "vulnerabilities":{"debsecan","oval"},
@@ -84,6 +85,15 @@ def build(local,online,started,version,log,mode,backend,actual,*,ended=None,host
         global_errors=1
     elif mode=="check":
         rows,global_errors,global_skipped=full_rows(local,online,backend,actual)
+    elif mode=="check-hardening":
+        require(not online and not backend,"eventi online fuori perimetro")
+        selected=O["decode"](local,modules=("rkhunter","lynis"),include_omitted=False)
+        by_module={r["module"]:r for r in selected}
+        rows=[by_module[m] if m in by_module else
+              omitted(m,"NOT_REQUESTED","Fuori dal perimetro hardening.")
+              for m in M["MODULES"]]
+        global_errors=int(not any(r["status"] in ("OK","WARNING","ERROR")
+                                  for r in selected))
     elif mode in ("lynis","rkhunter"):
         require(not online and not backend,"eventi online fuori perimetro")
         selected=O["decode"](local,modules=(mode,),include_omitted=False)[0]

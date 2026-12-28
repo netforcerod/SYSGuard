@@ -109,12 +109,12 @@ class ColorTests(unittest.TestCase):
         self.assertEqual(rc,1);self.assertIn(ESC,out);self.assertNotIn(ESC,e["test.log"])
     def test_four_colors_and_resets(self):
         _,out,_,_=self.execute("--color=always")
-        for code,line in ((32,b"[OK] File verificati %s"),(93,b"[WARNING] Differenze"),(31,b"[ERROR] Errore simulato"),(36,b"CONTROLLO INTEGRITA' AIDE"),(36,b"AIDE MULTIPROFILO: CHECK")):
+        for code,line in (("1;92",b"[OK] File verificati %s"),(93,b"[WARNING] Differenze"),(31,b"[ERROR] Errore simulato"),("1;96",b"CONTROLLO INTEGRITA' AIDE"),("1;96",b"AIDE MULTIPROFILO: CHECK")):
             self.assertIn(b"\x1b["+str(code).encode()+b"m"+line+b"\x1b[0m\n",out)
         self.assertIn(b"\n[INFO] Messaggio neutro\n",out)
     def test_frames_and_legacy_log(self):
         _,out,_,e=self.execute("--color=always")
-        cyan=lambda line:b"\x1b[36m"+line+b"\x1b[0m"
+        cyan=lambda line:b"\x1b[1;96m"+line+b"\x1b[0m"
         border=b"-"*60
         eq=b"="*60
         title=b"CONTROLLO INTEGRITA' AIDE"

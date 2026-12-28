@@ -10,6 +10,7 @@ from pathlib import Path
 TARGETS = runpy.run_path(str(Path(__file__).resolve().parent / "sysguard-platform.py"))["TARGETS"]
 MODULES = ("aide", "rkhunter", "lynis", "debsecan", "oval")
 OFFLINE = ("aide", "rkhunter", "lynis")
+HARDENING = ("rkhunter", "lynis")
 AIDE_OPS = ("--init", "--update", "--compare", "--promote")
 SINGLE = {"--rkhunter": "rkhunter", "--rkhunter-propupd": "rkhunter",
           "--lynis": "lynis", **dict.fromkeys(AIDE_OPS, "aide")}
@@ -88,13 +89,19 @@ def select(command, platform, *, debsecan_present=None, alternate_profiles=()):
     alt = frozenset(alternate_profiles)
     if not alt <= set(OFFLINE):
         raise ValueError("unknown alternate profile")
-    if command not in ("--check", "--offline", "--debsecan", "--oval",
+    if command not in ("--check", "--offline", "--check-hardening", "--debsecan", "--oval",
                        "--vulnerabilities", "--vulnerabilities-all") and command not in SINGLE:
         raise ValueError("unknown operational command")
     if command in SINGLE:
         if not alt <= {SINGLE[command]}:
             raise ValueError("profile outside command")
         return (Selection(SINGLE[command], "required", True),)
+    if command == "--check-hardening":
+        if not alt <= set(HARDENING):
+            raise ValueError("profile outside command")
+        return tuple(
+            Selection(m, "required" if m in alt else "optional", True)
+            for m in HARDENING)
     result = []
     if command in ("--check", "--offline"):
         result.extend(Selection(m, "required" if m in alt else "optional", True)

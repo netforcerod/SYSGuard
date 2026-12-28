@@ -40,8 +40,8 @@ class DiagnosticsTests(unittest.TestCase):
     def test_platform_colors(self):
         rc,out,err=self.platform()
         self.assertEqual(rc,1);self.assertEqual(err,"")
-        self.assertIn(ESC+"[36mSYSGuard v2.4.5 - diagnostica piattaforma"+ESC+"[0m",out)
-        self.assertIn(ESC+"[32mBash",out)
+        self.assertIn(ESC+"[1;96mSYSGuard v2.4.6 - diagnostica piattaforma"+ESC+"[0m",out)
+        self.assertIn(ESC+"[1;92mBash",out)
         self.assertIn(ESC+"[38;5;208mAIDE",out)
         self.assertIn(ESC+"[38;5;208mAWK",out)
         self.assertIn(ESC+"[31mdpkg",out)
@@ -59,7 +59,7 @@ class DiagnosticsTests(unittest.TestCase):
             return capture(lambda:m["preflight"]([],reader=read))
         rc,out,_=run(True)
         self.assertEqual(rc,1)
-        self.assertIn(ESC+"[36m=== CONFIGURAZIONI",out)
+        self.assertIn(ESC+"[1;96m=== CONFIGURAZIONI",out)
         self.assertIn(ESC+"[38;5;208mAIDE_CONTRACT_PENDING",out)
         self.assertIn(ESC+"[31mINVALID_PATH",out)
         self.assertIn("\nlynis ",out)
@@ -80,7 +80,7 @@ class DiagnosticsTests(unittest.TestCase):
             for column in ("origine=","modalita=","stato="):
                 self.assertEqual(len({line.index(column) for line in rows}),1,column)
             if enabled:
-                self.assertIn("stato="+ESC+"[32mMETADATA_OK"+ESC+"[0m",out)
+                self.assertIn("stato="+ESC+"[1;92mMETADATA_OK"+ESC+"[0m",out)
                 self.assertIn("\n"+rows[0].split("stato=")[0]+"stato=",out)
                 self.assertIn(rows[2]+"\n",out)
             self.assertRegex(rows[0],r"origine=default +modalita=legacy +stato=METADATA_OK$")
@@ -125,7 +125,7 @@ class DiagnosticsTests(unittest.TestCase):
         rc,out,_=run(True,"LOCKED")
         self.assertEqual(rc,1)
         self.assertIn("\nlegacy | legacy",out)
-        self.assertIn(ESC+"[32mgestito | test",out)
+        self.assertIn(ESC+"[1;92mgestito | test",out)
         self.assertIn(ESC+"[93mgestito | pending",out)
         self.assertIn(ESC+"[38;5;208mgestito | empty",out)
         self.assertIn(ESC+"[31mgestito | bad",out)
@@ -135,7 +135,7 @@ class DiagnosticsTests(unittest.TestCase):
         emit=R["renderer"](True,False,"93")
         def fn():
             emit("ok","stdout");emit("error","stderr",file=sys.stderr);return 0
-        self.assertEqual(capture(fn),(0,ESC+"[32mstdout"+ESC+"[0m\n","stderr\n"))
+        self.assertEqual(capture(fn),(0,ESC+"[1;92mstdout"+ESC+"[0m\n","stderr\n"))
     def test_orange_fallback(self):
         _,out,_=capture(lambda:R["renderer"](True,True,"93")("reserve","test"))
         self.assertEqual(out,ESC+"[93mtest"+ESC+"[0m\n")
@@ -148,7 +148,7 @@ class DiagnosticsTests(unittest.TestCase):
         a=subprocess.run(["/bin/bash",str(CLI),"--system-info","--color=always"],capture_output=True,text=True)
         b=subprocess.run(["/bin/bash",str(CLI),"--system-info","--color=never"],capture_output=True,text=True)
         self.assertEqual(a.returncode,b.returncode)
-        self.assertIn(ESC+"[36m",a.stdout)
+        self.assertIn(ESC+"[1;96m",a.stdout)
         self.assertEqual(ANSI.sub("",a.stdout),b.stdout)
         self.assertNotIn(ESC,b.stdout)
     def test_cli_inventory_invalid_colored_stderr(self):

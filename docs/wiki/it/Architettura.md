@@ -7,6 +7,10 @@ configurazioni, dipendenze e perimetro; i backend nativi eseguono i controlli
 applicabili; il modello dei report raccoglie gli esiti e documenta eventuali
 limiti di copertura o attendibilità.
 
+La modalità hardening dedicata riutilizza rkhunter e Lynis senza
+introdurre un nuovo scanner. L'indicatore di attività è separato
+dal modello delle evidenze e non modifica i risultati.
+
 ## Approfondimenti tecnici
 
 - [Architettura ufficiale con diagramma](https://github.com/netforcerod/SYSGuard/blob/main/docs/ARCHITETTURA.md)

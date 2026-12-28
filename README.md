@@ -8,7 +8,7 @@ SYSGuard coordina strumenti di audit Linux già esistenti, centralizzando selezi
 diagnostica, esiti, attendibilità e report. Non sostituisce gli scanner nativi e
 non certifica la sicurezza del sistema.
 
-Versione **v2.4.5**. Il pacchetto nativo Debian `sysguard_2.4.5-1_all.deb`
+Versione **v2.4.6**. Il pacchetto nativo Debian `sysguard_2.4.6-1_all.deb`
 separa il software dalle configurazioni e dai dati operativi.
 Per nuove installazioni consultare la [sezione Installazione](#installazione).
 Per migrare da una precedente installazione manuale in /usr/local,
@@ -24,14 +24,15 @@ il pacchetto rifiuta la presenza della precedente CLI.
 ## Funzionalità
 
 - Integrità filesystem AIDE con profili e database indipendenti: sistemi, siti web, configurazioni di database e altri perimetri scelti dall'operatore.
-- rkhunter e Lynis con configurazioni native o esplicite.
+- rkhunter e Lynis con configurazioni native o esplicite; audit dedicato `--check-hardening`.
 - debsecan e OpenSCAP OVAL, correlazione informativa CVE su Debian.
 - Identificativi TEMP Debian distinti dalle CVE, sempre da revisionare.
 - Verifiche temporali dei feed, modalità Debian con riserva esplicita.
 - Diagnostica piattaforma, preflight configurazioni, lock e pulizia.
-- Report console, TXT e JSON schema 1/2 (v2 con metriche TEMP); preflight destinazione e pubblicazione opzionale come operatore sudo.
+- Report console, TXT e JSON schema 1/2/3 (v2 con metriche TEMP, v3 per hardening); preflight destinazione e pubblicazione opzionale come operatore sudo.
 - Log principale sintetico e archivi di dettaglio dei backend nativi, ad accesso riservato e organizzati per audit.
 - Doctor consultivo (`--doctor --plan`), preflight delle dipendenze e moduli opzionali.
+- Indicatore di avanzamento durante le scansioni nei terminali interattivi e presentazione cromatica rinnovata.
 - Pacchetto Debian con dipendenze essenziali, suggerimenti opzionali e conffile.
 - Quattro pagine di manuale in italiano.
 
@@ -42,6 +43,14 @@ Collaudi v2.4.5: gate offline 37 gruppi, 1989 casi cumulativi
 e 15 verifiche schema JSON, replay di un output debsecan storico,
 audit reale in staging e collaudo dopo aggiornamento su NetForce (Debian 12).
 Le prove sulle cinque piattaforme della v2.4.4 sono storiche.
+Collaudi v2.4.6: gate offline 41 gruppi, 2049 casi cumulativi
+e 26 verifiche schema JSON; audit offline e online in staging su NetForce,
+preflight negativo e audit hardening reale.
+Matrice amd64 superata sulle cinque piattaforme obiettivo, con regressione
+offline tramite fixture e verifica del pacchetto Debian installato.
+Aggiornamento operativo da v2.4.5 a v2.4.6 su NetForce verificato,
+seguito da audit hardening e completo reali, con preservazione delle
+configurazioni e della baseline AIDE.
 I container non replicano un audit di un host completo.
 
 ## Installazione
@@ -57,6 +66,44 @@ seguendo una delle due guide ufficiali prima di eseguirlo:
 - [Installer, firma e checksum](docs/INSTALLATION-APT.it.md#repository-installer-v010)
 - [Installazione alternativa e packaging](packaging/README.md)
 - [Release ufficiali GitHub](https://github.com/netforcerod/SYSGuard/releases)
+
+### Download da terminale
+
+Per scaricare la versione 0.1.0, il relativo checksum SHA256, la firma
+distaccata e la chiave pubblica, usare una nuova directory privata.
+Sono necessari curl e gli strumenti di verifica indicati nelle guide.
+
+```bash
+(
+    set -euo pipefail
+    umask 077
+    DIR="$HOME/sysguard-installer-0.1.0"
+    mkdir -m 700 -- "$DIR"
+    cd -- "$DIR"
+
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh \
+        -o install-sysguard-repo.sh
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh.sha256 \
+        -o install-sysguard-repo.sh.sha256
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh.asc \
+        -o install-sysguard-repo.sh.asc
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/sysguard-archive-keyring.gpg \
+        -o repository-key.gpg
+
+    printf '[OK] Download: %s\n' "$PWD"
+)
+```
+
+**Il download non autorizza l'esecuzione.** Completare la verifica SHA256,
+del fingerprint e della firma nella stessa directory, seguendo la guida
+[italiana](docs/INSTALLATION-APT.it.md#2b-verifica-sha256-e-firma)
+o [inglese](docs/INSTALLATION-APT.md#2b-verify-sha256-and-signature).
+Le guide includono anche la revisione facoltativa del codice e il controllo
+della versione prima dell'uso.
 
 Dalla directory privata contenente l'installer **già verificato**,
 scegliere una delle seguenti modalità:
@@ -95,6 +142,7 @@ il controllo adatto al proprio perimetro:
 | Esempi | Funzione |
 |---|---|
 | `sudo sysguard-v2 --offline --report` | Audit locale con report TXT |
+| `sudo sysguard-v2 --check-hardening --report` | Audit dedicato a rkhunter e Lynis |
 | `sudo sysguard-v2 --check --report --report-format=json` | Audit generale con report JSON |
 | `sudo sysguard-v2 --vulnerabilities-all --report --report-format=json` | Audit vulnerabilità con tutti i backend applicabili |
 | `sudo sysguard-v2 --offline --report-as=operator --report=./audit.txt` | Report in una propria directory privata, con nome nuovo e privilegi sudo verificabili |

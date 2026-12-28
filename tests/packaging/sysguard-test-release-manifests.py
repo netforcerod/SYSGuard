@@ -93,6 +93,7 @@ class ReleaseManifestTests(unittest.TestCase):
         self.assertEqual(base | base_man, V243["TARGET_RUNTIME"])
         self.assertEqual(set(base) - set(V242["TARGET_RUNTIME"]), ADDED)
         stable = hashes("PAYLOAD.sha256")
+        # Final release: stable and development payload must be identical.
         self.assertEqual(stable, self.target)
         self.assertEqual(manifest("DEPLOY-MANIFEST.tsv", ["path", "mode", "role"]), self.runtime)
         self.assertEqual(set(stable) - set(base), DEV_ADDED)
@@ -101,9 +102,9 @@ class ReleaseManifestTests(unittest.TestCase):
 
     def test_version_consistency(self):
         proc = subprocess.run(["/bin/bash", str(ROOT / CLI), "--version"], capture_output=True, text=True)
-        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "SYSGuard v2.4.5\n", ""))
+        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "SYSGuard v2.4.6\n", ""))
         for path in self.manuals:
-            self.assertIn('"SYSGuard 2.4.5"', (ROOT / path).read_text().splitlines()[0])
+            self.assertIn('"SYSGuard 2.4.6"', (ROOT / path).read_text().splitlines()[0])
 
 
 if __name__ == "__main__":

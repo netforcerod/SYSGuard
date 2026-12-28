@@ -69,29 +69,61 @@ Non usare `curl | sudo bash`, né disabilitare TLS o le verifiche di firma.
 Se la directory esiste già, scegliere una nuova directory privata o riesaminare
 quella precedente; la procedura non la sovrascrive.
 
+#### 2a. Download da terminale
+
+Scaricare lo script, il checksum, la firma distaccata e la chiave pubblica,
+senza sudo. Usare tutti gli artefatti della stessa versione; l'URL permanente
+è utile per consultare lo script, ma non va mescolato con firme o checksum
+versionati. Questi comandi scaricano i file, senza eseguirli.
+
 ```bash
 (
     set -euo pipefail
     umask 077
     DIR="$HOME/sysguard-installer-0.1.0"
-    BASE="https://deb.sysguard.dev"
+    mkdir -m 700 -- "$DIR"
+    cd -- "$DIR"
+
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh \
+        -o install-sysguard-repo.sh
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh.sha256 \
+        -o install-sysguard-repo.sh.sha256
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh.asc \
+        -o install-sysguard-repo.sh.asc
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/sysguard-archive-keyring.gpg \
+        -o repository-key.gpg
+
+    printf '[OK] Download: %s\n' "$PWD"
+)
+```
+
+#### 2b. Verifica SHA256 e firma
+
+Se si è già completato il download dal README, passare direttamente qui.
+Proseguire solo dopo il successo del download. Il blocco verifica l'hash
+di riferimento, il checksum scaricato, il fingerprint e la firma digitale.
+
+```bash
+(
+    set -euo pipefail
+    umask 077
+    DIR="$HOME/sysguard-installer-0.1.0"
     NAME="install-sysguard-repo.sh"
     FPR="BA38C01A5FC2B10804DE21D12B42A2817E654784"
     HASH="2413be886ddfed8842cbe6b74aeaa47dd073e9c0ec49f2796fb7a2532f483965"
 
-    mkdir -m 700 -- "$DIR"
+    [[ -d "$DIR" && ! -L "$DIR" ]]
+    [[ "$(stat -c '%u:%a' -- "$DIR")" == "$(id -u):700" ]]
     cd -- "$DIR"
-    mkdir -m 700 gnupg
-
-    CURL=(curl -q --fail --silent --show-error
-          --proto '=https' --connect-timeout 10 --max-time 120)
-
-    for suffix in "" .sha256 .asc; do
-        "${CURL[@]}" "$BASE/bootstrap/0.1.0/$NAME$suffix" \
-            -o "$NAME$suffix"
+    for artifact in "$NAME" "$NAME.sha256" "$NAME.asc" repository-key.gpg; do
+        [[ -f "$artifact" && ! -L "$artifact" ]]
+        [[ "$(stat -c '%u:%a:%h' -- "$artifact")" == "$(id -u):600:1" ]]
     done
-    "${CURL[@]}" "$BASE/sysguard-archive-keyring.gpg" \
-        -o repository-key.gpg
+    mkdir -m 700 gnupg
 
     printf '%s  %s\n' "$HASH" "$NAME" | cmp - "$NAME.sha256"
     sha256sum -c "$NAME.sha256"
@@ -114,14 +146,32 @@ quella precedente; la procedura non la sovrascrive.
     ' signature-status.log
 
     bash -n "$NAME"
-    test "$(bash "$NAME" --version)" = 'SYSGuard Repository Installer v0.1.0'
     printf '[OK] Verified installer: %s/%s\n' "$PWD" "$NAME"
 )
 ```
 
-Proseguire **solo** se il blocco termina con successo e mostra `[OK]`.
-È possibile ispezionare il codice con `less` prima dell'esecuzione.
-Restare nella stessa directory verificata per gli esempi seguenti:
+Proseguire **solo** se il blocco di verifica termina con successo e mostra
+`[OK]`. A questo punto non è ancora stato eseguito lo script.
+Per ispezionare facoltativamente il codice:
+
+```bash
+cd "$HOME/sysguard-installer-0.1.0"
+less ./install-sysguard-repo.sh
+```
+
+Quando si decide di eseguire l'installer, verificare anche la versione
+dichiarata. Eseguire senza sudo dalla stessa directory verificata:
+
+```bash
+(
+    set -e
+    cd "$HOME/sysguard-installer-0.1.0"
+    test "$(bash ./install-sysguard-repo.sh --version)" = 'SYSGuard Repository Installer v0.1.0'
+    echo '[OK] Versione installer verificata.'
+)
+```
+
+Proseguire solo se anche questo controllo riesce:
 
 ```bash
 cd "$HOME/sysguard-installer-0.1.0"

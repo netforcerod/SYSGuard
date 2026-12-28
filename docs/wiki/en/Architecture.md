@@ -7,6 +7,10 @@ configuration, dependencies and scope. Native backends perform applicable
 checks. The report model gathers outcomes and documents limitations in
 coverage or confidence.
 
+The dedicated hardening mode reuses rkhunter and Lynis without
+introducing a new scanner. The activity indicator is separate from
+the evidence model and does not change results.
+
 ## Technical references
 
 - [Official architecture with diagram (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/ARCHITETTURA.md)

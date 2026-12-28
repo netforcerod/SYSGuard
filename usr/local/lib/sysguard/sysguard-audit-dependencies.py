@@ -104,14 +104,14 @@ def collect(command, platform, *, alternate_profiles=(), internal_paths=None,
 def main(args=None):
     parser = argparse.ArgumentParser(description="Diagnostica preflight dipendenze (sola lettura)")
     parser.add_argument("command", choices=sorted(D["SINGLE"].keys() |
-                        {"--check", "--offline", "--debsecan", "--oval",
+                        {"--check", "--offline", "--check-hardening", "--debsecan", "--oval",
                          "--vulnerabilities", "--vulnerabilities-all"}))
     parser.add_argument("--alternate-profile", action="append", choices=D["OFFLINE"], default=[])
     # JSON only; for now the laboratory interface uses installed helper paths.
     # A caller can use the Python function to supply known staging paths.
     opts = parser.parse_args(args)
     try:
-        if opts.command == "--offline" or opts.command in D["SINGLE"]:
+        if opts.command in ("--offline", "--check-hardening") or opts.command in D["SINGLE"]:
             platform = ("", "", "")
         else:
             data = P["P"]["read_release"]()
