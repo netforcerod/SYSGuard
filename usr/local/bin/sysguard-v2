@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# SYSGuard v2.4.5
+# SYSGuard v2.4.6
 # Debian / Ubuntu - AIDE / rkhunter / debsecan / OVAL / Lynis
 #
 
 set -uo pipefail
 
-VERSION="2.4.5"
+VERSION="2.4.6"
 
 # Console only. Disabled until main resolves the requested policy.
 COLOR_STDOUT=0
@@ -74,6 +74,94 @@ REPLY=""
 # FUNZIONI GENERALI
 # ============================================================
 
+# SYSGuard progress controller — experimental C2b
+
+SG_PROGRESS_PID=""
+
+progress_start() {
+    local enabled="${1:-0}"
+    local label="${2:-Operazione in corso...}"
+    local charmap size rows cols
+
+    [[ -z "$SG_PROGRESS_PID" ]] || return 0
+    [[ "$enabled" == 1 ]] || return 0
+    [[ -t 1 && -t 2 ]] || return 0
+    [[ -n "${TERM:-}" && "$TERM" != dumb ]] || return 0
+    [[ -z "${NO_COLOR:-}" ]] || return 0
+    [[ "$label" != *[[:cntrl:]]* ]] || return 0
+
+    charmap="$(locale charmap 2>/dev/null)" || charmap=""
+
+    size="$(stty size <&2 2>/dev/null)" || size="0 80"
+    read -r rows cols <<< "$size"
+
+    [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
+    (( cols > 0 )) || cols=80
+    (( cols >= 12 )) || return 0
+
+    label="${label:0:cols-4}"
+
+    (
+        trap - EXIT
+
+        # The presentation worker must not retain the audit lock.
+        if [[ -n "${LOCK_FD:-}" ]]; then
+            exec {LOCK_FD}>&- || exit 0
+        fi
+
+        trap 'exit 0' TERM INT HUP
+
+        if [[ "$charmap" == UTF-8 ]]; then
+            frames=( '⣾' '⣽' '⣻' '⢿' '⡿' '⣟' '⣯' '⣷' )
+        else
+            frames=( '|' '/' '-' '\' )
+        fi
+
+        i=0
+
+        while true; do
+            printf '\r\033[2K\033[1;96m%s\033[0m %s' \
+                "${frames[i]}" "$label" >&2 || exit 0
+
+            i=$(( (i + 1) % ${#frames[@]} ))
+
+            sleep 0.1 || exit 0
+        done
+    ) &
+
+    SG_PROGRESS_PID=$!
+
+    return 0
+}
+
+progress_stop() {
+    local pid="$SG_PROGRESS_PID"
+    local running
+
+    [[ -n "$pid" ]] || return 0
+
+    SG_PROGRESS_PID=""
+
+    running="$(jobs -pr)"
+
+    if [[ $'\n'"$running"$'\n' == *$'\n'"$pid"$'\n'* ]]; then
+        kill -TERM "$pid" 2>/dev/null || true
+    fi
+
+    wait "$pid" 2>/dev/null || true
+
+    if [[ -t 2 ]]; then
+        printf '\r\033[2K' >&2 || true
+    fi
+
+    return 0
+}
+
+progress_cleanup() {
+    progress_stop
+}
+
+
 timestamp() {
     date '+%Y-%m-%d %H:%M:%S'
 }
@@ -106,7 +194,7 @@ log() {
 
     if [[ "${COLOR_STDOUT:-0}" == 1 ]]; then
         case "$*" in
-            "[OK] "*) color=32 ;;
+            "[OK] "*) color="1;92" ;;
             "[WARNING] "*) color=93 ;;
             "[RESERVE] "*|"[SKIP] "*) color="${COLOR_ORANGE:-93}" ;;
             "[ERROR] "*) color=31 ;;
@@ -127,7 +215,7 @@ log() {
 # Presentation-only headings: retain the legacy log bytes and order.
 title_console() {
     if [[ "${COLOR_STDOUT:-0}" == 1 ]]; then
-        printf '\033[36m%s\033[0m\n' "$*" ||
+        printf '\033[1;96m%s\033[0m\n' "$*" ||
             logging_fatal "Visualizzazione messaggio fallita."
     else
         printf '%s\n' "$*" ||
@@ -165,6 +253,13 @@ log_display() {
 }
 
 run_logged() {
+    local progress_label=""
+
+    if [[ "${1:-}" == --progress ]]; then
+        progress_label="$2"
+        shift 2
+    fi
+
     local output="$1"
     shift
 
@@ -174,8 +269,25 @@ run_logged() {
         logging_fatal "Preparazione file temporaneo fallita."
     fi
 
-    "$@" 2>&1 | tee -a -- "$LOG_FILE" "$output"
-    status=("${PIPESTATUS[@]}")
+    if [[ -n "$progress_label" ]]; then
+        progress_start "${COLOR_STDERR:-0}" "$progress_label"
+    fi
+
+    if [[ -n "$progress_label" && -n "${SG_PROGRESS_PID:-}" ]]; then
+        # Persist native output immediately, but defer console replay.
+        "$@" 2>&1 | tee -a -- "$LOG_FILE" "$output" > /dev/null
+        status=("${PIPESTATUS[@]}")
+
+        progress_stop
+
+        if ! cat -- "$output"; then
+            logging_fatal "Visualizzazione output nativo fallita."
+        fi
+    else
+        # Preserve the original streaming behaviour.
+        "$@" 2>&1 | tee -a -- "$LOG_FILE" "$output"
+        status=("${PIPESTATUS[@]}")
+    fi
 
     if (( status[1] != 0 )); then
         logging_fatal "Pipeline di registrazione fallita."
@@ -332,6 +444,7 @@ cleanup() {
     local audit_rc="$rc" report_data="" report_ready=0 cleanup_state=OK lock_state=NOT_VERIFIED
 
     trap - EXIT
+    progress_cleanup
     # Retain only the validated private snapshot in memory; remove all temp files before publication.
     if [[ "${REPORT_REQUESTED:-0}" == 1 && -n "${REPORT_SNAPSHOT:-}" ]]; then
         if report_data="$(python_helper sysguard-report-publish-cli.py read-snapshot "$REPORT_SNAPSHOT")"; then
@@ -556,7 +669,7 @@ aide_check() {
     output="$REPLY"
 
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
-    run_logged "$output" "$AIDE" --config="$AIDE_CONF" --check
+    run_logged --progress "Controllo integrita AIDE in corso..." "$output" "$AIDE" --config="$AIDE_CONF" --check
 
     rc=$?
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
@@ -624,7 +737,7 @@ aide_init() {
 
     output="$REPLY"
 
-    run_logged "$output" "$AIDE" --config="$AIDE_CONF" --init
+    run_logged --progress "Inizializzazione AIDE in corso..." "$output" "$AIDE" --config="$AIDE_CONF" --init
     rc=$?
 
     if (( rc == 0 )) && [[ -f "$AIDE_DB_OUT" ]]; then
@@ -668,7 +781,7 @@ aide_update() {
 
     output="$REPLY"
 
-    run_logged "$output" "$AIDE" --config="$AIDE_CONF" --update
+    run_logged --progress "Aggiornamento AIDE in corso..." "$output" "$AIDE" --config="$AIDE_CONF" --update
     rc=$?
 
     if (( rc == 0 )) && [[ -f "$AIDE_DB_OUT" ]]; then
@@ -732,7 +845,7 @@ aide_compare_raw() {
 
     info "Confronto database originale e candidato..."
 
-    run_logged "$output" "$AIDE" --config="$compare_conf" --compare
+    run_logged --progress "Confronto database AIDE in corso..." "$output" "$AIDE" --config="$compare_conf" --compare
     rc=$?
 
     return "$rc"
@@ -955,9 +1068,11 @@ rkhunter_check() {
     # File nuovo, vuoto e tracciato dal cleanup di SYSGuard.
     # --appendlog impedisce la rotazione del file appena creato.
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    progress_start "${COLOR_STDERR:-0}" "Scansione rkhunter in corso..."
     LC_ALL=C "$RKHUNTER" --check --sk --rwo --nocolors --lang en \
         --appendlog --logfile "$scan_log" "${RKHUNTER_CONFIG_ARGS[@]}" > "$output" 2>&1
     rc=$?
+    progress_stop
 
     log_append "$output"
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
@@ -1215,8 +1330,10 @@ debsecan_check() {
     output="$REPLY"
 
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    progress_start "${COLOR_STDERR:-0}" "Consultazione Debian Security Tracker..."
     "$DEBSECAN" --suite "$suite" --only-fixed > "$output" 2>&1
     rc=$?
+    progress_stop
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
 
     if ! detail_record debsecan-raw.log debsecan-raw "$output"; then
@@ -1474,8 +1591,10 @@ lynis_check() {
     info "Modalita': audit system --quick --no-colors"
 
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    progress_start "${COLOR_STDERR:-0}" "Audit Lynis in corso..."
     "$LYNIS" audit system --quick --no-colors "${lynis_args[@]}" > "$output" 2>&1
     rc=$?
+    progress_stop
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_NATIVE="$rc"; fi
 
     # Native Lynis can emit cursor movement even with --no-colors.
@@ -1746,8 +1865,10 @@ oval_check() {
         options+=(--allow-debian-feed-time-anomaly)
     fi
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
+    progress_start "${COLOR_STDERR:-0}" "Analisi OpenSCAP OVAL in corso..."
     python_helper sysguard-oval.py --scan --details-output "$details" "${options[@]}" > "$output" 2>&1
     rc=$?
+    progress_stop
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$rc"; fi
     detail_record oval-scan.log oval "$output" || evidence_rc=1
     detail_archive oval-details.jsonl "$details" || evidence_rc=1
@@ -1892,7 +2013,15 @@ aide_profile_operation() {
     new_temp || { result_error "Impossibile creare file temporaneo AIDE."; return 0; }
     output="$REPLY"
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_STARTED=1; fi
-    run_logged "$output" python_helper sysguard-aide-dispatch.py "$operation" "$AIDE_CONF_SELECTED" "$LOCK_FD"
+    case "$operation" in
+        check|init|update|compare|--check|--init|--update|--compare)
+            run_logged --progress "AIDE multiprofilo: elaborazione in corso..." \
+                "$output" python_helper sysguard-aide-dispatch.py "$operation" "$AIDE_CONF_SELECTED" "$LOCK_FD"
+            ;;
+        *)
+            run_logged "$output" python_helper sysguard-aide-dispatch.py "$operation" "$AIDE_CONF_SELECTED" "$LOCK_FD"
+            ;;
+    esac
     rc=$?
     if [[ "${REPORT_CAPTURE:-0}" == 1 ]]; then REPORT_HELPER="$rc"; fi
     case "$rc" in
@@ -2032,7 +2161,7 @@ single_report_audit() {
 preflight_report_failure() {
     local mode="${1#--}" report_clock
     case "$mode" in
-        check|offline|lynis|rkhunter|debsecan|oval|vulnerabilities|vulnerabilities-all)
+        check|offline|check-hardening|lynis|rkhunter|debsecan|oval|vulnerabilities|vulnerabilities-all)
             if report_clock="$(python_helper sysguard-report-offline.py clock)" &&
                 combined_report_render "$mode" "" "" "$report_clock" "preflight"; then
                 return 0
@@ -2103,6 +2232,37 @@ report_offline_module() {
         "${#REPORT_METRICS[@]}" "${REPORT_METRICS[@]}" >> "$REPORT_RECORDS"; then
         REPORT_FAILED=1
     fi
+}
+
+hardening_check() {
+    info "Avvio audit di hardening e ricerca rootkit."
+    info "AIDE e vulnerabilita online esclusi dal perimetro."
+
+    local REPORT_RECORDS="" REPORT_FAILED=0 report_clock=""
+    if new_temp; then
+        REPORT_RECORDS="$REPLY"
+        report_clock="$(python_helper sysguard-report-offline.py clock)" || REPORT_FAILED=1
+    else
+        REPORT_FAILED=1
+    fi
+
+    if (( REPORT_FAILED == 0 )); then
+        report_offline_module rkhunter "${RKHUNTER_CONF_SELECTED:-nativa}" "${RKHUNTER_POLICY:-optional}" rkhunter RKHUNTER rkhunter_check
+        report_offline_module lynis "${LYNIS_CONF_SELECTED:-nativa}" "${LYNIS_POLICY:-optional}" Lynis LYNIS lynis_check
+    else
+        module_dispatch "${RKHUNTER_POLICY:-optional}" rkhunter RKHUNTER rkhunter_check
+        module_dispatch "${LYNIS_POLICY:-optional}" Lynis LYNIS lynis_check
+    fi
+
+    check_audit_coverage
+
+    if (( REPORT_FAILED == 0 )) &&
+        combined_report_render check-hardening "$REPORT_RECORDS" "" "$report_clock" ""; then
+        return 0
+    fi
+
+    info "Report sintetico non disponibile: riepilogo storico."
+    summary
 }
 
 offline_check() {
@@ -2191,6 +2351,7 @@ SYSGuard v${VERSION}
 Uso:
   sysguard-v2 --check
   sysguard-v2 --offline
+  sysguard-v2 --check-hardening
   sysguard-v2 --init
   sysguard-v2 --update
   sysguard-v2 --compare
@@ -2221,8 +2382,8 @@ Presentazione (dopo il comando):
 
 Opzioni configurazione (dopo il comando):
   --conf-aide=legacy|PATH        --check, --offline, --init, --update, --compare, --promote
-  --conf-rkhunter=default|PATH   --check, --offline, --rkhunter, --rkhunter-propupd
-  --conf-lynis=default|PATH      --check, --offline, --lynis
+  --conf-rkhunter=default|PATH   --check, --offline, --check-hardening, --rkhunter, --rkhunter-propupd
+  --conf-lynis=default|PATH      --check, --offline, --check-hardening, --lynis
   Tutte anche con --doctor e --config-check.
   Precedenza CLI > sysguard.conf > default compatibile.
 
@@ -2233,6 +2394,10 @@ Comandi:
 
   --offline
       Esegue i controlli senza il backend vulnerabilita online.
+
+  --check-hardening
+      Esegue esclusivamente rkhunter e Lynis.
+      Nessun controllo AIDE o vulnerabilita online.
 
   --init
       Crea un nuovo database AIDE candidato.
@@ -2459,7 +2624,7 @@ main() {
     fi
     if (( REPORT_REQUESTED )); then
         case "$command" in
-            --check|--offline|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all) ;;
+            --check|--offline|--check-hardening|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all) ;;
             *) printf '[ERROR] --report applicabile solo agli audit.\n' >&2; return 2 ;;
         esac
         if [[ "$REPORT_AS" == operator ]]; then
@@ -2526,13 +2691,13 @@ main() {
             config_preflight "${config_args[@]}" || config_rc=$?
             if (( config_rc == 2 )); then return 2; fi
             platform_diagnostics "${doctor_args[@]}" || platform_rc=$?
-            local doctor_rc=0 doctor_color=32
+            local doctor_rc=0 doctor_color="1;92"
             if (( config_rc != 0 && config_rc != 10 )); then doctor_rc=1
             elif (( platform_rc != 0 && platform_rc != 10 )); then doctor_rc="$platform_rc"
             elif (( config_rc == 10 || platform_rc == 10 )); then doctor_rc=10
             fi
             case "$doctor_rc" in
-                0) doctor_color=32 ;;
+                0) doctor_color="1;92" ;;
                 10) doctor_color="$COLOR_ORANGE" ;;
                 *) doctor_color=31 ;;
             esac
@@ -2549,7 +2714,7 @@ main() {
             else usage; fi
             return $?
             ;;
-        --check|--offline|--init|--update|--compare|--promote|--rkhunter-propupd|--rkhunter|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis)
+        --check|--offline|--check-hardening|--init|--update|--compare|--promote|--rkhunter-propupd|--rkhunter|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis)
             local core
             for core in /bin/bash /usr/bin/python3 /usr/bin/flock /usr/bin/{date,cat,tee,mktemp,mkdir,stat,rm,chmod,cp,chown,mv,readlink}; do
                 if [[ ! -f "$core" || ! -x "$core" ]]; then
@@ -2608,6 +2773,9 @@ main() {
             ;;
         --offline)
             offline_check
+            ;;
+        --check-hardening)
+            hardening_check
             ;;
         --init)
             module_dispatch required AIDE AIDE aide_route init

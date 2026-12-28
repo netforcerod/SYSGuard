@@ -94,7 +94,35 @@ Il report distingue `unique_temp_ids` (identificativi univoci) e
 L'assenza dei campi indica che le metriche TEMP non sono disponibili, non zero.
 Quando questi campi sono presenti, anche se zero, il JSON usa
 `schema_version: 2` e si valida con `REPORT-SCHEMA-v2.json`.
-Gli altri report mantengono lo schema 1 originale. I lettori devono
+Nella v2.4.5, gli altri report mantengono lo schema 1 originale. I lettori devono
 selezionare lo schema in base a `schema_version`: i validatori v1
 non accettano i report v2. La correlazione ripete i contatori TEMP
 a scopo informativo, senza sommarli ai totali CVE.
+
+### Audit hardening dedicato (v2.4.6)
+
+La modalità `--check-hardening` usa `schema_version: 3` e il file
+`REPORT-SCHEMA-v3.json`, anche quando il report documenta un blocco
+globale di preflight.
+
+Rkhunter e Lynis appartengono al perimetro richiesto. AIDE, debsecan,
+OpenSCAP OVAL e correlazione CVE sono rappresentati con lo stato
+`NOT_REQUESTED`, non come controlli positivi o moduli mancanti.
+
+In caso di blocco globale, i due backend richiesti risultano `NOT_RUN`.
+Il numero delle procedure avviate non può superare due.
+La mancata copertura resta esplicita e nessuna metrica indisponibile
+viene convertita artificialmente in zero.
+
+Gli schemi v1 e v2 mantengono il proprio contratto per le altre
+modalità. I consumatori JSON devono interpretare `schema_version`
+prima di validare e leggere un report.
+
+Esempio:
+
+```bash
+sudo sysguard-v2 --check-hardening --report --report-format=json
+```
+
+Lo spinner appartiene esclusivamente alla presentazione interattiva:
+non modifica lo snapshot né viene serializzato nei report.

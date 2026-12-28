@@ -20,6 +20,17 @@ Do not run code obtained from the network with root privileges before
 verifying its integrity and signature against a key of known identity.
 Scanners remain optional; no AIDE baseline is created automatically.
 
+## Terminal download and verification
+
+1. [Download the script, SHA256 checksum, signature and public key with curl](https://github.com/netforcerod/SYSGuard/blob/main/docs/INSTALLATION-APT.md#2a-download-from-the-terminal).
+2. [Verify SHA256, the fingerprint and signature](https://github.com/netforcerod/SYSGuard/blob/main/docs/INSTALLATION-APT.md#2b-verify-sha256-and-signature) in the same private directory, without sudo.
+3. Optionally inspect the source with `less` before running it.
+4. Check the installer version and choose the operation.
+
+The full commands are in the APT guide. Downloading alone does not
+authorize execution; a checksum downloaded alongside the file does
+not authenticate its origin.
+
 ## Existing installations
 
 The bootstrap does not automatically upgrade or reinstall an existing

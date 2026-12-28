@@ -2,14 +2,18 @@
 
 ![SYSGuard architecture](assets/sysguard-architecture.svg)
 
-Il diagramma rappresenta la v2.4.5, non funzionalità future. Doctor/--plan
+Il diagramma rappresenta l’architettura introdotta fino alla v2.4.5.
+La modalità hardening dedicata della v2.4.6 riutilizza questi stessi componenti.
+Doctor/--plan
 è un percorso diagnostico separato, non uno scanner. La correlazione
 CVE è interna e richiede entrambi i risultati validi su Debian. I dati
 AIDE sono persistenti: solo operazioni esplicite gestiscono i candidati
 e ne confermano la promozione. Per esempi di separazione dei perimetri,
 vedere la [guida AIDE multiprofilo](AIDE-MULTIPROFILO.md).
 
-- CLI Bash: orchestrazione, stato del ciclo di audit, gestione lock e log.
+- CLI Bash: orchestrazione, stato del ciclo di audit, gestione lock, log e indicatore di attività.
+- Hardening dedicato: `--check-hardening` seleziona rkhunter e Lynis
+  riusando i motori e i contratti esistenti, senza introdurre nuovi scanner.
 - Helper Python: piattaforma, configurazioni, profili AIDE, classificazione
   debsecan, motore OVAL e correlazione, modello e pubblicazione dei report.
 - Scanner esterni: dipendenze native della piattaforma; debsecan su Debian,

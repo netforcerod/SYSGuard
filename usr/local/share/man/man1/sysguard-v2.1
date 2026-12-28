@@ -1,4 +1,4 @@
-.TH SYSGUARD-V2 1 "25 dicembre 2026" "SYSGuard 2.4.5" "Manuale dell'amministratore"
+.TH SYSGUARD-V2 1 "27 dicembre 2026" "SYSGuard 2.4.6" "Manuale dell'amministratore"
 .SH NOME
 sysguard-v2 \- orchestratore modulare di audit di sicurezza Linux
 .SH SINTASSI
@@ -23,6 +23,13 @@ Controlli applicabili, compreso il backend vulnerabilità online.
 .B \-\-offline
 Controlli locali; esclude i backend vulnerabilità online.
 Non equivale a imporre l'isolamento di rete a tutti gli strumenti nativi.
+.TP
+.B \-\-check-hardening
+Esegue esclusivamente rkhunter e Lynis. Esclude AIDE, debsecan,
+OpenSCAP OVAL e correlazione CVE. I backend predefiniti mancanti
+sono segnalati come saltati; nessuna scansione eseguibile è un errore.
+Un backend con configurazione alternativa diventa obbligatorio.
+Supporta report TXT e JSON (schema 3).
 .TP
 .B \-\-rkhunter
 Controllo rootkit con rkhunter.
@@ -104,10 +111,10 @@ e
 Audit generale e offline, init, update, compare, promote.
 .TP
 .BI \-\-conf-rkhunter= default|PERCORSO
-Audit generale e offline, rkhunter e rkhunter-propupd.
+Audit generale, offline, check-hardening, rkhunter e rkhunter-propupd.
 .TP
 .BI \-\-conf-lynis= default|PERCORSO
-Audit generale e offline, lynis.
+Audit generale, offline, check-hardening e lynis.
 .TP
 .B \-\-allow-debian-feed-time-anomaly
 Solo su Debian con
@@ -121,6 +128,12 @@ una riserva di attendibilità; non è una disattivazione delle verifiche.
 .BI \-\-color= auto|always|never
 Auto (predefinito) considera terminale, TERM e NO_COLOR.
 Always forza i colori; never li disattiva. Log e report non sono colorati.
+Verde brillante in grassetto per OK, ciano brillante in grassetto per
+titoli e separatori. Durante operazioni native più lunghe, un indicatore
+animato Unicode o ASCII segnala l'attività se terminale e modalità
+di presentazione lo consentono. Non è una percentuale di completamento.
+L'animazione non viene emessa su output rediretto o quando disabilitata
+dalla politica di presentazione; non compare nei log e nei report.
 .TP
 .B \-\-report
 Pubblica un report di audit. Per il percorso esplicito usare
@@ -182,6 +195,7 @@ Lock operativo comune.
 sysguard-v2 \-\-version
 sysguard-v2 \-\-doctor
 sudo sysguard-v2 \-\-offline \-\-report
+sudo sysguard-v2 \-\-check-hardening \-\-report \-\-report-format=json
 sudo sysguard-v2 \-\-offline \-\-report-as=operator \-\-report=./audit.txt
 sudo sysguard-v2 \-\-vulnerabilities-all \-\-report \-\-report-format=json
 sudo sysguard-v2 \-\-list-aide-profiles \-\-verbose

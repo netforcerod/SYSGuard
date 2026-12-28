@@ -19,7 +19,7 @@ CENTRAL=IO["CENTRAL"]
 BINS={"aide":("/usr/bin/aide","/usr/sbin/aide"),
       "rkhunter":("/usr/bin/rkhunter","/usr/sbin/rkhunter"),
       "lynis":("/usr/sbin/lynis","/usr/bin/lynis")}
-OPERATIONAL={"--check","--offline","--init","--update","--compare","--promote","--rkhunter","--rkhunter-propupd","--lynis","--debsecan","--vulnerabilities","--vulnerabilities-all","--oval"}
+OPERATIONAL={"--check","--offline","--check-hardening","--init","--update","--compare","--promote","--rkhunter","--rkhunter-propupd","--lynis","--debsecan","--vulnerabilities","--vulnerabilities-all","--oval"}
 AIDE_COMMAND={"--check":"check","--offline":"check","--init":"init","--update":"update","--compare":"compare","--promote":"promote"}
 
 
@@ -90,7 +90,7 @@ def plan(args,*,reader=IO["read_checked"],available=binary_available,
     for s in selected:
         # Legacy/default remain optional in combined audits even if
         # explicitly selected; an actual alternate profile is required.
-        policy="required" if inv.command not in ("--check","--offline") or s.mode=="path" else "optional"
+        policy="required" if inv.command not in ("--check","--offline","--check-hardening") or s.mode=="path" else "optional"
         if s.mode!="path":
             status="LEGACY_DELEGATED" if s.mode=="legacy" else "NATIVE_DELEGATED"
         else:

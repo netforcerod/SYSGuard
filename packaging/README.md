@@ -1,4 +1,4 @@
-# SYSGuard v2.4.5 — Packaging Debian
+# SYSGuard v2.4.6 — Packaging Debian
 
 ## Build e installazione nuova
 
@@ -6,16 +6,16 @@ Da sorgenti verificati, senza sudo:
 
 ```sh
 stage=$(mktemp -d)
-python3 -I -B packaging/build-deb.py --output "$stage/sysguard_2.4.5-1_all.deb"
-dpkg-deb --info "$stage/sysguard_2.4.5-1_all.deb"
-sha256sum "$stage/sysguard_2.4.5-1_all.deb"
+python3 -I -B packaging/build-deb.py --output "$stage/sysguard_2.4.6-1_all.deb"
+dpkg-deb --info "$stage/sysguard_2.4.6-1_all.deb"
+sha256sum "$stage/sysguard_2.4.6-1_all.deb"
 ```
 
 Per una installazione nuova, dopo aver verificato provenienza e checksum
 del pacchetto pubblicato e l'assenza di una precedente installazione manuale:
 
 ```sh
-sudo apt install "$stage/sysguard_2.4.5-1_all.deb"
+sudo apt install "$stage/sysguard_2.4.6-1_all.deb"
 sysguard-v2 --version
 sudo sysguard-v2 --doctor --plan
 ```
@@ -28,16 +28,15 @@ Per un sistema già dotato di una installazione manuale non usare questa
 procedura senza backup, migrazione e rollback espliciti. Il preinst
 rifiuta la precedente CLI, non effettua migrazioni automatiche.
 
-La proiezione finale usa i manifest v2.4.5 e le versioni già presenti
+La proiezione finale usa i manifest v2.4.6 e le versioni già presenti
 nei sorgenti e manuali; non riscrive a build time la versione applicativa.
-Il contatto maintainer è maintainer@sysguard.dev. Il pacchetto 2.4.5-1
-aggiorna il classificatore, i report e la documentazione; include
-entrambi gli schemi JSON. Il layout, i percorsi dei tre conffile e il
-preinst restano invariati; cambia solo il contenuto commentato del modello
-debsecan.whitelist (nessuna regola attiva). Se dpkg propone la sostituzione
-di una whitelist personalizzata, esaminare le differenze e conservare
-la configurazione locale salvo decisione esplicita.
-Per aggiornare da 2.4.4-2, verificare backup e pacchetto precedente,
+Il contatto maintainer è maintainer@sysguard.dev. Il pacchetto 2.4.6-1
+include la modalità hardening, l'indicatore di attività e i tre schemi JSON.
+Il layout, i tre conffile e il preinst restano invariati rispetto alla
+2.4.5-1. Se dpkg propone la sostituzione di una configurazione personalizzata,
+esaminare le differenze e conservare la configurazione locale salvo
+decisione esplicita.
+Per aggiornare da 2.4.5-1, verificare backup e pacchetto precedente,
 poi usare APT come per un normale upgrade (non una nuova migrazione).
 Consultare [aggiornamento e rollback](../docs/AGGIORNAMENTO-ROLLBACK.md).
 I paragrafi D1–E2 seguenti documentano lo sviluppo dei candidati storici.

@@ -1,4 +1,4 @@
-.TH SYSGUARD.CONF 5 "25 dicembre 2026" "SYSGuard 2.4.5" "Manuale dell'amministratore"
+.TH SYSGUARD.CONF 5 "27 dicembre 2026" "SYSGuard 2.4.6" "Manuale dell'amministratore"
 .SH NOME
 sysguard.conf \- selezione centralizzata delle configurazioni SYSGuard
 .SH DESCRIZIONE
@@ -56,6 +56,12 @@ viene sottoposta al preflight dedicato e ai controlli nativi.
 Chiave profile: default oppure percorso assoluto del profilo.
 Default delega a Lynis. Il profilo esplicito usa report e log privati
 del relativo audit, senza sovrascrivere i consueti report nativi.
+.PP
+Con
+.B \-\-check-hardening
+sono pertinenti le selezioni rkhunter e Lynis, non il profilo AIDE.
+Le opzioni CLI specifiche restano prioritarie e i backend con
+configurazione alternativa sono obbligatori.
 .SH SICUREZZA
 File regolari, appartenenti a root, nella catena di directory affidabili,
 non scrivibili da gruppo o altri. Non utilizzare collegamenti simbolici,
@@ -74,6 +80,7 @@ L'audit effettua separatamente la validazione applicabile.
 .nf
 sysguard-v2 \-\-config-check
 sudo sysguard-v2 \-\-doctor \-\-conf-aide=legacy
+sudo sysguard-v2 \-\-check-hardening \-\-conf-rkhunter=default \-\-conf-lynis=default
 sudo sysguard-v2 \-\-offline \-\-conf-lynis=/etc/lynis/custom.prf
 .fi
 L'ultimo esempio presuppone che il profilo esista e sia affidabile.

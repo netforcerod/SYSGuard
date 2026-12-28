@@ -1,5 +1,7 @@
 # Roadmap
 
+- v2.4.6: audit hardening dedicato, schema JSON v3, indicatore di attività
+  interattivo, palette rinnovata; consolidamento documentazione e collaudi.
 - v2.4.5: gestione identificativi TEMP Debian, metriche separate e schema JSON v2.
 
 - v2.4.3: preflight report, pubblicazione come operatore, log analitici separati.
@@ -11,12 +13,13 @@
   release candidate e aggiornamento/rollback verificati.
 - Evoluzioni successive: localizzazione inglese; report HTML con dettagli
   strutturati e navigabili, senza esporre log o dati sensibili automaticamente.
-- Infrastruttura di sviluppo: centralizzazione dei test e valutazione di un
-  GitHub Publisher a ciclo di rilascio indipendente, con controlli CI e
-  approvazione del merge.
-- v2.5: indicatore di attività per terminali interattivi, valutazione e
-  integrazione Trivy, inizialmente immagini container
-  locali con perimetro distinto dall'host; correlazione e reporting.
+- Infrastruttura di sviluppo: centralizzazione dei test in `tests/`,
+  GitHub Publisher v0.1.0 con ciclo di rilascio indipendente, controlli
+  CI e approvazione esplicita del merge; Release Publisher APT separato.
+- v2.5: progettazione e integrazione Trivy, inizialmente per immagini
+  container locali, con perimetro e report distinti dall'audit host.
+  Valutare inclusione nell'audit generale, modalità dedicata, gestione
+  delle dipendenze, copertura e provenienza delle evidenze.
   Valutare il collaudo i386 su host x86_64 dove supportato, senza dichiarare
   l'architettura verificata prima dei test.
 - v3: valutazione del supporto alle distribuzioni RPM e scelta architetturale.

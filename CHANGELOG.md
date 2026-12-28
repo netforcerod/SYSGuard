@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.4.6 — 28 dicembre 2026
+
+- Nuova modalità `--check-hardening`: orchestrazione di rkhunter e Lynis
+  come perimetro dedicato, senza AIDE o controlli vulnerabilità online.
+- Report JSON schema v3 per hardening, anche in caso di blocco globale
+  di preflight; contratti v1 e v2 preservati per gli altri audit.
+- Indicatore animato di attività per operazioni native più lunghe,
+  con fallback ASCII, rispetto dei terminali e della politica di
+  presentazione, pulizia e conservazione dei codici nativi.
+- Ciano e verde brillanti in grassetto, senza alterare log, report,
+  classificazione dei risultati o evidenze native.
+- Test permanenti per progress, segnali, piano e dispatch hardening,
+  modello report e schema JSON; gate 41 gruppi, 2049 casi cumulativi
+  e 26 verifiche schema JSON in ambiente di sviluppo.
+- Collaudi operativi su NetForce in staging: audit offline e online,
+  preflight negativo hardening e audit reale rkhunter/Lynis.
+- Manuali, guida utente, completamento Bash e Wiki bilingue aggiornati.
+  Download e verifica dell'installer APT documentati e collaudati
+  senza installazione; installer versionato separatamente.
+- Matrice amd64 superata su Debian 12/13 e Ubuntu 22.04/24.04/26.04
+  LTS, con profili source e package.
+- Aggiornamento operativo verificato su NetForce, seguito da audit
+  hardening e completo reali.
+- Layout Debian invariato; configurazioni e baseline AIDE preservate
+  durante l'aggiornamento. Pubblicazione GitHub e distribuzione APT
+  costituiscono gate separati.
+
 ## v2.4.5 — 25 dicembre 2026
 
 - Corretto il rifiuto degli identificativi TEMP prodotti da debsecan.

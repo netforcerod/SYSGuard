@@ -12,9 +12,9 @@ Il controllo strutturale verifica separatamente organizzazione, runner,
 metadati delle licenze e perimetro del payload. Non incide sui conteggi
 del gate storico. Vedere [tests/README.md](../tests/README.md).
 
-Il gate di regressione verifica 37 gruppi, 1989 casi cumulativi (gruppi sovrapposti,
-non test unici), più 15 casi opzionali dello schema JSON se jsonschema è
-disponibile. Il runner dei manuali verifica quattro manuali, copertura CLI e rendering
+Il gate di regressione del candidato v2.4.6 verifica 41 gruppi, 2049 casi
+cumulativi (gruppi sovrapposti, non test unici), più 26 casi opzionali
+dello schema JSON se jsonschema è disponibile. Il runner dei manuali verifica quattro manuali, copertura CLI e rendering
 nativo. I test usano fixture sintetiche e directory temporanee private;
 non eseguono scanner reali né installazioni. I test manifest verificano
 copertura, modi dichiarati e hash dei payload, coerenza versione e
@@ -127,3 +127,54 @@ lo stato storico del sistema. Il collaudo A5c non installa il .deb.
 La matrice v2.4.4 è storica: non costituisce un nuovo audit della v2.4.5
 sulle cinque piattaforme. Nessuna evidenza privata viene pubblicata.
 Code freeze, upgrade del pacchetto e pubblicazione sono gate separati.
+
+## v2.4.6 — validazione di rilascio
+
+| Fase | Perimetro | Esito |
+|---|---|---|
+| C1–C3 | Palette, progress, gestione processi; 27 test permanenti dedicati | PASS |
+| C2e | Audit offline e online reali in staging su NetForce Debian 12, prove controllate finali | PASS |
+| C4 | Piano, dispatcher e report hardening; schema v3, v1/v2 invariati | PASS |
+| C4e.2 | Gate 41/41, 2049/2049 cumulativi, schema 26/26 | PASS |
+| C4f.3 | Preflight negativo reale: nessuno scanner avviato, JSON v3, integrità e cleanup | PASS |
+| C4f.4 | Hardening reale in staging: due scanner avviati, quattro moduli non richiesti, JSON v3, metriche native, integrità e cleanup | PASS |
+| C5b.2 | Quattro manuali, copertura CLI 30/30 e rendering nativo | PASS |
+| C5c.2 | Comandi delle guide: download, checksum, firma, identità chiave e versione installer; nessuna installazione | PASS |
+| C5d | Sorgenti e rendering Wiki: sette pagine per lingua e due condivise | PASS |
+| C5g | Code freeze e build pacchetto Debian 2.4.6-1 | PASS |
+| C6 | Matrice amd64 Debian 12/13 e Ubuntu 22.04/24.04/26.04, profili source e package | PASS 5/5 |
+| C6d.4c | Verifica integrita delle evidenze della matrice automatizzata | PASS |
+| C7b.2 | Backup operativo e disponibilita del pacchetto di rollback | PASS |
+| C7c-bis | Aggiornamento operativo da 2.4.5-1 a 2.4.6-1 | PASS |
+| C7d.1 | Diagnostica post-aggiornamento | PASS |
+| C7d.2 | Audit hardening reale e report JSON v3 | PASS |
+| C7d.3 | Audit completo reale | PASS |
+| C7d.4 | Gate finale operativo su NetForce | PASS |
+
+Esiti comunicati dall'operatore con codice di collaudo 0. I codici audit
+non sono attestazioni della sicurezza dell'host; gli avvisi nativi devono
+essere esaminati. Il gate offline utilizza fixture, non scanner reali.
+
+Nelle prime prove C2e sono emersi problemi di allestimento dello staging:
+Lynis ha scritto nei log nativi e un audit online ha aggiunto un archivio
+nella directory analitica operativa. Una variazione del log nativo
+rkhunter non è stata attribuita con certezza. Le prove sono state
+ripetute con isolamento corretto e confronti di integrità nel perimetro
+dichiarato. Non si presume che tutte le prove iniziali abbiano lasciato
+invariati i dati operativi. Gli audit in staging non installano il .deb
+e non promuovono baseline AIDE.
+
+Code freeze, matrice specifica v2.4.6 e aggiornamento operativo sono
+stati completati con esito positivo.
+
+La matrice amd64 utilizza fixture offline e verifiche del pacchetto
+installato nei container. Non equivale a cinque audit reali di host completi.
+
+Pacchetto congelato: `sysguard_2.4.6-1_all.deb`.
+
+SHA256: `77d929d2668aaecc8c59c99b1af4b6863d553239216b8c39917202a045f4a5f1`.
+
+Pubblicazione GitHub e distribuzione APT restano gate separati.
+Le prove storiche sulle altre release non sostituiscono i collaudi
+specifici della v2.4.6.
+Non vengono pubblicate evidenze operative private.

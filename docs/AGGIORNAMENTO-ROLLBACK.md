@@ -1,6 +1,6 @@
 # Aggiornamento e rollback
 
-I manifest PAYLOAD e MAN-PAYLOAD documentano v2.4.5 nel layout manuale;
+I manifest PAYLOAD e MAN-PAYLOAD documentano v2.4.6 nel layout manuale;
 i manifest BASE documentano v2.4.3. Per il pacchetto Debian si applica
 la proiezione verificata descritta in packaging/README.md.
 Le procedure v242 e v243 seguenti sono storiche, non applicabili
@@ -67,6 +67,26 @@ precedente verificato. Non promuovere baseline AIDE automaticamente.
 Il downgrade non cancella i report già pubblicati: i JSON v2 restano
 validi con il rispettivo schema, che va conservato separatamente se necessario.
 Non riutilizzare i vecchi helper di deploy manuale.
+
+## Aggiornamento Debian 2.4.5-1 -> 2.4.6-1
+
+Il nuovo perimetro hardening non richiede una migrazione dei dati:
+layout, percorsi conffile e gestione della baseline restano invariati.
+Prima dell'upgrade sospendere audit concorrenti e schedulazioni,
+acquisire backup verificati dei dati e delle configurazioni e conservare
+il pacchetto precedente da fonte già verificata. Verificare il candidato
+APT, la provenienza e la simulazione dell'upgrade. Non forzare la
+sostituzione delle configurazioni locali.
+
+Dopo l'upgrade verificare versione, integrità, Doctor e perimetro
+hardening. Se necessario, autorizzare espressamente il downgrade APT
+al pacchetto precedente verificato, senza riutilizzare i vecchi helper
+di deploy manuale. Un downgrade non annulla modifiche ai dati operativi.
+Conservare separatamente lo schema v3 per eventuali report hardening già
+prodotti: tali report non diventano compatibili con lo schema v1 o v2.
+
+Il collaudo dell'upgrade e del downgrade del nuovo pacchetto deve essere
+documentato separatamente; le procedure storiche non lo attestano.
 
 ## Procedura v2.4.2 -> v2.4.3
 

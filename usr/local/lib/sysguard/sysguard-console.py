@@ -4,7 +4,7 @@ import runpy
 import sys
 
 ALLOWED={"sysguard-platform.py","sysguard-config-preflight.py","sysguard-aide-inventory.py","sysguard-doctor.py"}
-COLORS={"ok":"32","warning":"93","error":"31","title":"36"}
+COLORS={"ok":"1;92","warning":"93","error":"31","title":"1;96"}
 
 def renderer(stdout, stderr, orange):
     def emit(kind, *args, file=None, sep=" ", end="\n", flush=False):

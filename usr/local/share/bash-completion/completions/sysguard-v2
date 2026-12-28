@@ -8,6 +8,7 @@ _sysguard_v2()
     local -a options=(
         --check
         --offline
+        --check-hardening
         --init
         --update
         --compare
@@ -36,6 +37,8 @@ _sysguard_v2()
         case "${COMP_WORDS[1]}" in
             --check|--offline|--doctor|--config-check)
                 config_options=(--conf-aide= --conf-rkhunter= --conf-lynis=) ;;
+            --check-hardening)
+                config_options=(--conf-rkhunter= --conf-lynis=) ;;
             --list-aide-profiles) config_options=(--verbose) ;;
             --init|--update|--compare|--promote) config_options=(--conf-aide=) ;;
             --rkhunter|--rkhunter-propupd) config_options=(--conf-rkhunter=) ;;
@@ -43,11 +46,11 @@ _sysguard_v2()
             --oval|--vulnerabilities-all) config_options=(--allow-debian-feed-time-anomaly) ;;
         esac
         case "${COMP_WORDS[1]}" in
-            --check|--offline|--init|--update|--compare|--promote|--rkhunter|--rkhunter-propupd|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis|--system-info|--doctor|--config-check|--list-aide-profiles|--help|-h)
+            --check|--offline|--check-hardening|--init|--update|--compare|--promote|--rkhunter|--rkhunter-propupd|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis|--system-info|--doctor|--config-check|--list-aide-profiles|--help|-h)
                 config_options+=(--color=) ;;
         esac
         case "${COMP_WORDS[1]}" in
-            --check|--offline|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all)
+            --check|--offline|--check-hardening|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all)
                 config_options+=(--report --report= --report-format=txt --report-format=json --report-as=root --report-as=operator) ;;
         esac
         if [[ "${COMP_WORDS[1]}" == --doctor ]]; then

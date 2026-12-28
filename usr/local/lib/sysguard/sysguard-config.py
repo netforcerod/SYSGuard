@@ -8,6 +8,7 @@ OPTIONS = {"--conf-aide": "aide", "--conf-rkhunter": "rkhunter",
 DEFAULTS = {"aide": "legacy", "rkhunter": "default", "lynis": "default"}
 COMMANDS = {
     "--check": tuple(KEYS), "--offline": tuple(KEYS),
+    "--check-hardening": ("rkhunter", "lynis"),
     "--init": ("aide",), "--update": ("aide",), "--compare": ("aide",),
     "--promote": ("aide",),
     "--rkhunter": ("rkhunter",), "--rkhunter-propupd": ("rkhunter",),

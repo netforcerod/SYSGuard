@@ -20,6 +20,17 @@ Non eseguire codice ricevuto dalla rete con privilegi root prima di verificarne
 integrità e firma con una chiave di identità nota. Gli scanner restano opzionali;
 nessuna baseline AIDE viene creata automaticamente.
 
+## Download e verifica da terminale
+
+1. [Scaricare script, SHA256, firma e chiave pubblica con curl](https://github.com/netforcerod/SYSGuard/blob/main/docs/INSTALLATION-APT.it.md#2a-download-da-terminale).
+2. [Verificare SHA256, fingerprint e firma](https://github.com/netforcerod/SYSGuard/blob/main/docs/INSTALLATION-APT.it.md#2b-verifica-sha256-e-firma) nella stessa directory privata, senza sudo.
+3. Ispezionare facoltativamente il codice con `less` prima di eseguirlo.
+4. Verificare la versione dell'installer e scegliere l'operazione.
+
+I comandi completi sono nella guida APT. Il download non autorizza da
+solo l'esecuzione; un checksum ricevuto insieme al file non ne autentica
+la provenienza.
+
 ## Installazioni già esistenti
 
 Il bootstrap non aggiorna o reinstalla automaticamente SYSGuard già presente.

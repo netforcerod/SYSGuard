@@ -69,29 +69,61 @@ Do not use `curl | sudo bash` or disable TLS or signature verification.
 If the directory already exists, use a new private directory or review
 the previous one; this procedure does not overwrite it.
 
+#### 2a. Download from the terminal
+
+Download the script, checksum, detached signature and public key without
+sudo. Use artifacts from the same version; the stable URL is useful for
+viewing the script, but must not be mixed with versioned signatures or
+checksums. These commands download files without executing them.
+
 ```bash
 (
     set -euo pipefail
     umask 077
     DIR="$HOME/sysguard-installer-0.1.0"
-    BASE="https://deb.sysguard.dev"
+    mkdir -m 700 -- "$DIR"
+    cd -- "$DIR"
+
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh \
+        -o install-sysguard-repo.sh
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh.sha256 \
+        -o install-sysguard-repo.sh.sha256
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/bootstrap/0.1.0/install-sysguard-repo.sh.asc \
+        -o install-sysguard-repo.sh.asc
+    curl -q -fsS --proto '=https' --connect-timeout 10 --max-time 120 \
+        https://deb.sysguard.dev/sysguard-archive-keyring.gpg \
+        -o repository-key.gpg
+
+    printf '[OK] Download: %s\n' "$PWD"
+)
+```
+
+#### 2b. Verify SHA256 and signature
+
+If you already completed the download from the README, continue here.
+Proceed only after a successful download. The block verifies the reference
+hash, downloaded checksum, fingerprint and digital signature.
+
+```bash
+(
+    set -euo pipefail
+    umask 077
+    DIR="$HOME/sysguard-installer-0.1.0"
     NAME="install-sysguard-repo.sh"
     FPR="BA38C01A5FC2B10804DE21D12B42A2817E654784"
     HASH="2413be886ddfed8842cbe6b74aeaa47dd073e9c0ec49f2796fb7a2532f483965"
 
-    mkdir -m 700 -- "$DIR"
+    [[ -d "$DIR" && ! -L "$DIR" ]]
+    [[ "$(stat -c '%u:%a' -- "$DIR")" == "$(id -u):700" ]]
     cd -- "$DIR"
-    mkdir -m 700 gnupg
-
-    CURL=(curl -q --fail --silent --show-error
-          --proto '=https' --connect-timeout 10 --max-time 120)
-
-    for suffix in "" .sha256 .asc; do
-        "${CURL[@]}" "$BASE/bootstrap/0.1.0/$NAME$suffix" \
-            -o "$NAME$suffix"
+    for artifact in "$NAME" "$NAME.sha256" "$NAME.asc" repository-key.gpg; do
+        [[ -f "$artifact" && ! -L "$artifact" ]]
+        [[ "$(stat -c '%u:%a:%h' -- "$artifact")" == "$(id -u):600:1" ]]
     done
-    "${CURL[@]}" "$BASE/sysguard-archive-keyring.gpg" \
-        -o repository-key.gpg
+    mkdir -m 700 gnupg
 
     printf '%s  %s\n' "$HASH" "$NAME" | cmp - "$NAME.sha256"
     sha256sum -c "$NAME.sha256"
@@ -114,14 +146,31 @@ the previous one; this procedure does not overwrite it.
     ' signature-status.log
 
     bash -n "$NAME"
-    test "$(bash "$NAME" --version)" = 'SYSGuard Repository Installer v0.1.0'
     printf '[OK] Verified installer: %s/%s\n' "$PWD" "$NAME"
 )
 ```
 
-Proceed **only** if the block succeeds and displays `[OK]`.
-You can inspect the code with `less` before executing it.
-Stay in the same verified directory for the following examples:
+Proceed **only** if the verification block succeeds and displays `[OK]`.
+The script has not yet been executed. To optionally inspect the source:
+
+```bash
+cd "$HOME/sysguard-installer-0.1.0"
+less ./install-sysguard-repo.sh
+```
+
+When you decide to run the installer, also check its declared version.
+Run without sudo from the same verified directory:
+
+```bash
+(
+    set -e
+    cd "$HOME/sysguard-installer-0.1.0"
+    test "$(bash ./install-sysguard-repo.sh --version)" = 'SYSGuard Repository Installer v0.1.0'
+    echo '[OK] Installer version verified.'
+)
+```
+
+Proceed only if this check also succeeds:
 
 ```bash
 cd "$HOME/sysguard-installer-0.1.0"
