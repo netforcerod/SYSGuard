@@ -76,10 +76,10 @@ class Package(unittest.TestCase):
         actual={p for p,(m,_) in self.data.items() if m.isfile()}
         projected={B["candidate"](e)[0] for e in B["LAYOUT"]["collect"]()}
         expected=projected|{"etc/sysguard/"+n for n in B["CONFIGS"]}|{
-            "usr/share/doc/sysguard/"+n for n in (*B["DOCS"],"changelog.Debian.gz","REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json","REPORT-SCHEMA-v3.json")}
+            "usr/share/doc/sysguard/"+n for n in (*B["DOCS"],"changelog.Debian.gz","REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json","REPORT-SCHEMA-v3.json","REPORT-SCHEMA-v5.json")}
         self.assertEqual(actual,expected)
-        self.assertEqual(len(actual),50)
-        for schema in ("REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json","REPORT-SCHEMA-v3.json"):
+        self.assertEqual(len(actual),51)
+        for schema in ("REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json","REPORT-SCHEMA-v3.json","REPORT-SCHEMA-v5.json"):
             self.assertEqual(self.contents("usr/share/doc/sysguard/"+schema),
                              (ROOT/schema).read_bytes())
 
@@ -146,13 +146,13 @@ class Package(unittest.TestCase):
         self.assertIn("Nessuna regola attiva predefinita.",whitelist)
 
     def test_versions(self):
-        self.assertIn(b'VERSION="2.4.6"',self.contents("usr/bin/sysguard-v2"))
+        self.assertIn(b'VERSION="2.4.7"',self.contents("usr/bin/sysguard-v2"))
         for name in ("sysguard-doctor.py","sysguard-platform.py"):
-            self.assertIn(b"SYSGuard v2.4.6",self.contents("usr/lib/sysguard/"+name))
+            self.assertIn(b"SYSGuard v2.4.7",self.contents("usr/lib/sysguard/"+name))
         for p,(m,data) in self.data.items():
             if p.startswith("usr/share/man/") and m.isfile():
                 text=gzip.decompress(data)
-                self.assertIn(b"SYSGuard 2.4.6",text)
+                self.assertIn(b"SYSGuard 2.4.7",text)
                 self.assertNotIn(b"/usr/local",text)
 
     def test_manual_coverage(self):

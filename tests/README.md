@@ -26,7 +26,16 @@ python3 -I tests/documentation/test-manuals.py --require-render
 | `rkhunter/` | Configurazione, warning e codici di uscita |
 | `vulnerability/` | Classificatore, OVAL, correlazione e integrazione |
 
-Il runner integrale della v2.4.6 verifica 41 gruppi e 2049 casi
+Per il candidato v2.4.7 sono state integrate sette nuove suite permanenti
+(144 test distinti all'interno delle rispettive suite): normalizzazione CLI,
+piano, report e dispatch AIDE esclusivo, selettori vulnerabilità, alias
+diagnostici e presentazione CLI. Le sette suite sono registrate nel
+runner aggregato della v2.4.7: 48 gruppi e 2193 casi cumulativi,
+più 26 casi schema JSON storico (dipendenza sviluppo). Lo schema v5
+è verificato nella suite permanente del report AIDE esclusivo.
+La regressione integrale resta un gate di rilascio.
+
+Il runner integrale della v2.4.6 verificava 41 gruppi e 2049 casi
 cumulativi, più 26 casi schema JSON (dipendenza sviluppo).
 Il gate della v2.4.5 comprendeva 37 gruppi e 1989 casi cumulativi,
 più 15 casi schema JSON.

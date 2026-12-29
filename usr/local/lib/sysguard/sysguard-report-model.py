@@ -9,13 +9,14 @@ from datetime import datetime
 SCHEMA_VERSION = 1
 TEMP_SCHEMA_VERSION = 2
 HARDENING_SCHEMA_VERSION = 3
+AIDE_SCHEMA_VERSION = 5
 TEMP_KEYS = {"unique_temp_ids", "temp_findings"}
 MODULES = ("aide", "rkhunter", "lynis", "debsecan", "oval", "cve_correlation")
 STATES = {"OK", "WARNING", "ERROR", "SKIPPED", "NOT_APPLICABLE", "NOT_REQUESTED", "NOT_RUN"}
 NO_RESULT = {"SKIPPED", "NOT_APPLICABLE", "NOT_REQUESTED", "NOT_RUN"}
 ASSURANCE = {"normal", "reserve", "not_assessed"}
 COUNTERS = ("controls_ok", "warnings", "errors", "skipped", "feed_warnings")
-MODES = {"check", "offline", "check-hardening", "lynis", "rkhunter", "debsecan", "oval", "vulnerabilities", "vulnerabilities-all"}
+MODES = {"aide", "check", "offline", "check-hardening", "lynis", "rkhunter", "debsecan", "oval", "vulnerabilities", "vulnerabilities-all"}
 
 class ContractError(ValueError):
     pass
@@ -166,6 +167,18 @@ def snapshot(*, run_id, host, mode, log_path, records, sysguard_version,
         for r in records:
             if r["module"] in ("debsecan","oval","cve_correlation"):
                 require(r["status"]=="NOT_REQUESTED", "motore online in audit offline")
+    if mode == "aide":
+        require(not global_skipped, "salto globale fuori perimetro AIDE")
+        for r in records:
+            if r["module"] == "aide":
+                states = {"NOT_RUN"} if preflight_failed else {"OK", "WARNING", "ERROR"}
+                require(r["status"] in states, "stato AIDE incoerente")
+                if not preflight_failed:
+                    continue
+            else:
+                require(r["status"] == "NOT_REQUESTED", "modulo fuori perimetro AIDE")
+            require(not r["metrics"] and r.get("configuration") is None,
+                    "dati di modulo non eseguito in audit AIDE")
     if mode == "check-hardening":
         require(not global_skipped, "salto globale fuori perimetro hardening")
         requested = {"rkhunter", "lynis"}
@@ -190,7 +203,8 @@ def snapshot(*, run_id, host, mode, log_path, records, sysguard_version,
         require(all(dm[k] == cm[k] for k in TEMP_KEYS), "correlazione TEMP discordante")
         require(dm.get("unique_cves") == cm.get("unique_debsecan"), "correlazione CVE discordante")
     schema_version = (
-        HARDENING_SCHEMA_VERSION if mode == "check-hardening"
+        AIDE_SCHEMA_VERSION if mode == "aide"
+        else HARDENING_SCHEMA_VERSION if mode == "check-hardening"
         else TEMP_SCHEMA_VERSION if extended else SCHEMA_VERSION
     )
     result = {"schema_version":schema_version,"run_id":run_id,"host":host,"scope":"host",

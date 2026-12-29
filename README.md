@@ -8,12 +8,18 @@ SYSGuard coordina strumenti di audit Linux già esistenti, centralizzando selezi
 diagnostica, esiti, attendibilità e report. Non sostituisce gli scanner nativi e
 non certifica la sicurezza del sistema.
 
-Versione **v2.4.6**. Il pacchetto nativo Debian `sysguard_2.4.6-1_all.deb`
+Candidato **v2.4.7**. Il pacchetto nativo Debian previsto `sysguard_2.4.7-1_all.deb`
 separa il software dalle configurazioni e dai dati operativi.
 Per nuove installazioni consultare la [sezione Installazione](#installazione).
 Per migrare da una precedente installazione manuale in /usr/local,
 seguire una procedura esplicita di backup, migrazione e rollback:
 il pacchetto rifiuta la presenza della precedente CLI.
+
+**Transizione CLI v2.4.7:** i comandi canonici uniformi e l'audit AIDE
+esclusivo sono disponibili nel candidato; gli alias storici restano accettati.
+La distribuzione stabile resta v2.4.6 fino al completamento dei gate di
+rilascio. Consultare la guida per aggiornare script e schedulazioni ai nomi
+canonici in previsione della dismissione degli alias nella v2.5.
 
 ## Architettura
 
@@ -23,15 +29,15 @@ il pacchetto rifiuta la presenza della precedente CLI.
 
 ## Funzionalità
 
-- Integrità filesystem AIDE con profili e database indipendenti: sistemi, siti web, configurazioni di database e altri perimetri scelti dall'operatore.
+- Integrità filesystem AIDE con profili e database indipendenti, con audit esclusivo `--check-aide`: sistemi, siti web, configurazioni di database e altri perimetri scelti dall'operatore.
 - rkhunter e Lynis con configurazioni native o esplicite; audit dedicato `--check-hardening`.
 - debsecan e OpenSCAP OVAL, correlazione informativa CVE su Debian.
 - Identificativi TEMP Debian distinti dalle CVE, sempre da revisionare.
 - Verifiche temporali dei feed, modalità Debian con riserva esplicita.
 - Diagnostica piattaforma, preflight configurazioni, lock e pulizia.
-- Report console, TXT e JSON schema 1/2/3 (v2 con metriche TEMP, v3 per hardening); preflight destinazione e pubblicazione opzionale come operatore sudo.
+- Report console, TXT e JSON schema 1/2/3/5 (v2 con metriche TEMP, v3 per hardening, v5 per AIDE esclusivo); preflight destinazione e pubblicazione opzionale come operatore sudo.
 - Log principale sintetico e archivi di dettaglio dei backend nativi, ad accesso riservato e organizzati per audit.
-- Doctor consultivo (`--doctor --plan`), preflight delle dipendenze e moduli opzionali.
+- Doctor consultivo (`--check-doctor --plan`), preflight delle dipendenze e moduli opzionali.
 - Indicatore di avanzamento durante le scansioni nei terminali interattivi e presentazione cromatica rinnovata.
 - Pacchetto Debian con dipendenze essenziali, suggerimenti opzionali e conffile.
 - Quattro pagine di manuale in italiano.
@@ -132,8 +138,8 @@ Primi passi, senza avviare scanner:
 ```bash
 sysguard-v2 --version
 sysguard-v2 --help
-sudo sysguard-v2 --doctor --plan
-sudo sysguard-v2 --config-check
+sudo sysguard-v2 --check-doctor --plan
+sudo sysguard-v2 --check-config
 ```
 
 Dopo aver valutato la diagnostica e predisposto le configurazioni, scegliere
@@ -141,11 +147,16 @@ il controllo adatto al proprio perimetro:
 
 | Esempi | Funzione |
 |---|---|
-| `sudo sysguard-v2 --offline --report` | Audit locale con report TXT |
+| `sudo sysguard-v2 --check-offline --report` | Audit locale con report TXT |
+| `sudo sysguard-v2 --check-aide --report --report-format=json` | Controllo esclusivo AIDE, senza manutenzione database |
 | `sudo sysguard-v2 --check-hardening --report` | Audit dedicato a rkhunter e Lynis |
-| `sudo sysguard-v2 --check --report --report-format=json` | Audit generale con report JSON |
-| `sudo sysguard-v2 --vulnerabilities-all --report --report-format=json` | Audit vulnerabilità con tutti i backend applicabili |
-| `sudo sysguard-v2 --offline --report-as=operator --report=./audit.txt` | Report in una propria directory privata, con nome nuovo e privilegi sudo verificabili |
+| `sudo sysguard-v2 --check --report --report-format=json` | Audit generale (backend vulnerabilità automatico) con report JSON |
+| `sudo sysguard-v2 --check-vulnerability all --report --report-format=json` | Audit vulnerabilità con tutti i backend applicabili |
+| `sudo sysguard-v2 --check-offline --report-as=operator --report=./audit.txt` | Report in una propria directory privata, con nome nuovo e privilegi sudo verificabili |
+
+Il selettore di `--check-vulnerability` è obbligatorio: `auto`, `all`,
+`debsecan` oppure `oval`. Non sono disponibili Trivy o scansioni container
+in questa versione.
 
 La modalità offline esclude i backend vulnerabilità online, ma non impone
 isolamento di rete agli strumenti nativi. Non promuovere baseline AIDE o

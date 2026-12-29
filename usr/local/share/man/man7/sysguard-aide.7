@@ -1,4 +1,4 @@
-.TH SYSGUARD-AIDE 7 "27 dicembre 2026" "SYSGuard 2.4.6" "Manuale dell'amministratore"
+.TH SYSGUARD-AIDE 7 "29 dicembre 2026" "SYSGuard 2.4.7" "Manuale dell'amministratore"
 .SH NOME
 sysguard-aide \- ciclo di vita delle baseline AIDE e gestione multiprofilo
 .SH DESCRIZIONE
@@ -30,12 +30,12 @@ Per una prima installazione, verificare e predisporre le directory
 dati mancanti /var/lib/sysguard e /var/lib/sysguard/aide come root,
 modo 0700, senza modificare percorsi preesistenti non verificati.
 Controllare la configurazione con
-.B \-\-config-check
+.B \-\-check-config
 e la validazione nativa AIDE; eseguire
-.B \-\-init
+.B \-\-aide-init
 solo dopo revisione dello stato iniziale. Esaminare il candidato e
 confermare
-.B \-\-promote
+.B \-\-aide-promote
 prima di eseguire un audit. Non usare questa sequenza per sanare
 rilievi già presenti o sostituire una baseline esistente.
 .SH PROFILI ALTERNATIVI
@@ -70,20 +70,27 @@ l'accettazione. File orfani, modifiche del contratto o incongruenze
 richiedono una valutazione esplicita.
 .SH CICLO DI VITA
 .TP
-.B \-\-init
+.B \-\-aide-init
 Crea un candidato iniziale (non una baseline già promossa).
 .TP
-.B \-\-update
+.B \-\-aide-update
 Genera un candidato aggiornato preservando la baseline.
 .TP
-.B \-\-compare
+.B \-\-aide-compare
 Confronta baseline e candidato, quando entrambi sono disponibili.
 .TP
-.B \-\-promote
+.B \-\-aide-promote
 Verifica nuovamente e richiede conferma esplicita.
 Con una baseline precedente ne conserva il backup previsto.
 .TP
-.B \-\-offline
+.B \-\-check-aide
+Confronta il filesystem con la baseline selezionata, senza inizializzare,
+aggiornare, confrontare con il candidato o promuovere database.
+Gli altri scanner non vengono invocati. AIDE è obbligatorio: un database
+assente o un errore operativo non equivale a un controllo superato.
+L'opzione \-\-report consente un report TXT oppure JSON (schema 5).
+.TP
+.B \-\-check-offline
 Esegue il controllo AIDE insieme ai moduli locali applicabili.
 .PP
 Mantenere la stessa selezione
@@ -92,7 +99,7 @@ per ogni fase. Prima di promuovere esaminare le differenze
 e verificare l'origine delle modifiche. Un nuovo database non dimostra
 che il filesystem iniziale fosse integro.
 .SH INVENTARIO
-.B sysguard-v2 \-\-list-aide-profiles
+.B sysguard-v2 \-\-aide-list-profiles
 elenca in sola lettura il profilo storico e i profili gestiti.
 .B \-\-verbose
 abilita i dettagli. Se l'accesso privato non è verificabile viene
@@ -100,15 +107,22 @@ restituito il codice 10; ripetere con sudo quando autorizzati.
 .SH ESEMPI
 Dopo avere predisposto la directory e il file .conf del profilo:
 .nf
-sudo sysguard-v2 \-\-init \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
-sudo sysguard-v2 \-\-promote \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
-sudo sysguard-v2 \-\-update \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
-sudo sysguard-v2 \-\-compare \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
+sudo sysguard-v2 \-\-aide-init \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
+sudo sysguard-v2 \-\-aide-promote \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
+sudo sysguard-v2 \-\-aide-update \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
+sudo sysguard-v2 \-\-aide-compare \-\-conf-aide=/usr/local/etc/sysguard/esempio.conf
 .fi
 .PP
-Il primo promote è una scelta dell'operatore, dopo verifica dello stato
-iniziale; dopo update e compare promuovere soltanto se le differenze
-sono state esaminate e accettate.
+Il primo \-\-aide-promote è una scelta dell'operatore, dopo verifica dello stato
+iniziale; dopo \-\-aide-update e \-\-aide-compare promuovere soltanto se le differenze
+sono state esaminate e accettate. Per il controllo esclusivo con il profilo
+legacy, senza operazioni di manutenzione:
+.nf
+sudo sysguard-v2 \-\-check-aide \-\-conf-aide=legacy \-\-report
+.fi
+.PP
+I nomi storici dei comandi AIDE sono ancora alias; consultare
+.BR sysguard-v2 (1).
 .SH VEDERE ANCHE
 .BR sysguard-v2 (1),
 .BR sysguard.conf (5),

@@ -20,6 +20,12 @@ Non eseguire codice ricevuto dalla rete con privilegi root prima di verificarne
 integrità e firma con una chiave di identità nota. Gli scanner restano opzionali;
 nessuna baseline AIDE viene creata automaticamente.
 
+Per la v2.4.7, usare `sysguard-v2 --check-doctor --plan` e
+`sysguard-v2 --check-config` per la diagnostica. Su v2.4.6 usare i nomi
+storici `--doctor --plan` e `--config-check`, ancora accettati dalla v2.4.7.
+Consultare sempre `sysguard-v2 --version`; Doctor non installa o ripara
+automaticamente le dipendenze.
+
 ## Download e verifica da terminale
 
 1. [Scaricare script, SHA256, firma e chiave pubblica con curl](https://github.com/netforcerod/SYSGuard/blob/main/docs/INSTALLATION-APT.it.md#2a-download-da-terminale).

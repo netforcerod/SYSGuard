@@ -98,7 +98,7 @@ def safe(text):
 def render_inventory(data,rows,emit):
     platform=(data["ID"],data.get("VERSION_ID",""),data.get("VERSION_CODENAME",""))
     profile,backend=P["profile"](data)
-    emit("title","SYSGuard v2.4.6 - Doctor")
+    emit("title","SYSGuard v2.4.7 - Doctor")
     emit("plain","Sistema: "+safe(data.get("PRETTY_NAME") or data["ID"]))
     emit("plain","Profilo: "+profile)
     emit("plain","Backend previsto: "+(backend or "-"))

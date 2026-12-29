@@ -1,3 +1,12 @@
+sysguard (2.4.7-1) unstable; urgency=medium
+
+  * Standardize CLI commands, retaining legacy aliases.
+  * Add dedicated AIDE integrity audit and JSON report schema v5.
+  * Preserve AIDE profiles, databases, native scanners and package layout.
+  * Extend offline tests and align manual pages and bilingual documentation.
+
+ -- Rodolfo Greco (NetForce) <maintainer@sysguard.dev>  Tue, 29 Dec 2026 00:00:00 +0000
+
 sysguard (2.4.6-1) unstable; urgency=medium
 
  * Add dedicated rkhunter and Lynis hardening audit mode.

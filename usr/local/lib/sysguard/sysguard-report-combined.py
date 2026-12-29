@@ -23,6 +23,7 @@ def preflight_rows(mode):
         "check":set(LOCAL)|{"debsecan","oval"},
         "offline":set(LOCAL),
         "check-hardening":{"rkhunter","lynis"},
+        "aide":{"aide"},
         "lynis":{"lynis"}, "rkhunter":{"rkhunter"},
         "debsecan":{"debsecan"}, "oval":{"oval"},
         "vulnerabilities":{"debsecan","oval"},
@@ -94,7 +95,7 @@ def build(local,online,started,version,log,mode,backend,actual,*,ended=None,host
               for m in M["MODULES"]]
         global_errors=int(not any(r["status"] in ("OK","WARNING","ERROR")
                                   for r in selected))
-    elif mode in ("lynis","rkhunter"):
+    elif mode in ("aide","lynis","rkhunter"):
         require(not online and not backend,"eventi online fuori perimetro")
         selected=O["decode"](local,modules=(mode,),include_omitted=False)[0]
         rows=[selected if m==mode else omitted(m,"NOT_REQUESTED","Fuori dal perimetro richiesto.") for m in M["MODULES"]]

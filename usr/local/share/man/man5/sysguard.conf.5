@@ -1,4 +1,4 @@
-.TH SYSGUARD.CONF 5 "27 dicembre 2026" "SYSGuard 2.4.6" "Manuale dell'amministratore"
+.TH SYSGUARD.CONF 5 "29 dicembre 2026" "SYSGuard 2.4.7" "Manuale dell'amministratore"
 .SH NOME
 sysguard.conf \- selezione centralizzata delle configurazioni SYSGuard
 .SH DESCRIZIONE
@@ -62,6 +62,13 @@ Con
 sono pertinenti le selezioni rkhunter e Lynis, non il profilo AIDE.
 Le opzioni CLI specifiche restano prioritarie e i backend con
 configurazione alternativa sono obbligatori.
+.PP
+Con
+.B \-\-check-aide
+è pertinente soltanto la selezione AIDE: rkhunter e Lynis restano fuori
+dal perimetro. Il profilo AIDE selezionato e il suo database di riferimento
+devono essere verificabili; nessun fallback a una baseline alternativa.
+La diagnostica \-\-check-config non esegue il controllo di integrità.
 .SH SICUREZZA
 File regolari, appartenenti a root, nella catena di directory affidabili,
 non scrivibili da gruppo o altri. Non utilizzare collegamenti simbolici,
@@ -69,7 +76,7 @@ hard link per i file o percorsi non canonici. La sola verifica dei metadati
 non rende affidabile il contenuto di un file: l'amministratore deve
 controllare le configurazioni prima dell'uso.
 .SH DIAGNOSTICA
-.B sysguard-v2 \-\-config-check
+.B sysguard-v2 \-\-check-config
 mostra origine, modalità, stato e percorso di ciascuna selezione.
 METADATA_OK riguarda i metadati; NATIVE_DELEGATED indica che la selezione
 è demandata allo scanner. AIDE_CONTRACT_PENDING significa che il
@@ -78,12 +85,16 @@ UNVERIFIED_ACCESS indica accesso insufficiente; non certifica il file.
 L'audit effettua separatamente la validazione applicabile.
 .SH ESEMPI
 .nf
-sysguard-v2 \-\-config-check
-sudo sysguard-v2 \-\-doctor \-\-conf-aide=legacy
+sysguard-v2 \-\-check-config
+sudo sysguard-v2 \-\-check-doctor \-\-conf-aide=legacy
 sudo sysguard-v2 \-\-check-hardening \-\-conf-rkhunter=default \-\-conf-lynis=default
-sudo sysguard-v2 \-\-offline \-\-conf-lynis=/etc/lynis/custom.prf
+sudo sysguard-v2 \-\-check-offline \-\-conf-lynis=/etc/lynis/custom.prf
 .fi
 L'ultimo esempio presuppone che il profilo esista e sia affidabile.
+Per il solo audit AIDE con la selezione legacy:
+.nf
+sudo sysguard-v2 \-\-check-aide \-\-conf-aide=legacy
+.fi
 .SH VEDERE ANCHE
 .BR sysguard-v2 (1),
 .BR sysguard-aide (7),

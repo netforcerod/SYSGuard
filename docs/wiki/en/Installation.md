@@ -20,6 +20,12 @@ Do not run code obtained from the network with root privileges before
 verifying its integrity and signature against a key of known identity.
 Scanners remain optional; no AIDE baseline is created automatically.
 
+For v2.4.7, use `sysguard-v2 --check-doctor --plan` and
+`sysguard-v2 --check-config` for diagnostics. On v2.4.6, use the legacy
+names `--doctor --plan` and `--config-check`, which remain accepted in
+v2.4.7. Always check `sysguard-v2 --version`; Doctor does not automatically
+install or repair dependencies.
+
 ## Terminal download and verification
 
 1. [Download the script, SHA256 checksum, signature and public key with curl](https://github.com/netforcerod/SYSGuard/blob/main/docs/INSTALLATION-APT.md#2a-download-from-the-terminal).

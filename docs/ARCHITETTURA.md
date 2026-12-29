@@ -4,7 +4,8 @@
 
 Il diagramma rappresenta l’architettura introdotta fino alla v2.4.5.
 La modalità hardening dedicata della v2.4.6 riutilizza questi stessi componenti.
-Doctor/--plan
+Il candidato v2.4.7 aggiunge l'audit esclusivo AIDE riusando lo stesso ciclo
+operativo, senza nuove dipendenze scanner. `--check-doctor --plan`
 è un percorso diagnostico separato, non uno scanner. La correlazione
 CVE è interna e richiede entrambi i risultati validi su Debian. I dati
 AIDE sono persistenti: solo operazioni esplicite gestiscono i candidati
@@ -14,6 +15,10 @@ vedere la [guida AIDE multiprofilo](AIDE-MULTIPROFILO.md).
 - CLI Bash: orchestrazione, stato del ciclo di audit, gestione lock, log e indicatore di attività.
 - Hardening dedicato: `--check-hardening` seleziona rkhunter e Lynis
   riusando i motori e i contratti esistenti, senza introdurre nuovi scanner.
+- Integrità dedicata: `--check-aide` richiede un solo profilo AIDE verificabile;
+  tutti gli altri scanner sono fuori perimetro. Il report JSON usa lo schema 5.
+- Normalizzazione CLI: i comandi canonici e gli alias storici convergono sul
+  medesimo dispatcher; il selettore vulnerabilità è esplicito.
 - Helper Python: piattaforma, configurazioni, profili AIDE, classificazione
   debsecan, motore OVAL e correlazione, modello e pubblicazione dei report.
 - Scanner esterni: dipendenze native della piattaforma; debsecan su Debian,

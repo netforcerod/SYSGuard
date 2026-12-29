@@ -7,6 +7,20 @@ SYSGuard supports independent configurations and trust baselines, for
 example for the operating system, a website or database configuration.
 Each execution selects one profile; it does not audit all profiles simultaneously.
 
+## Dedicated integrity check (v2.4.7)
+
+```bash
+sudo sysguard-v2 --check-aide --conf-aide=legacy --report
+sudo sysguard-v2 --check-aide --conf-aide=/etc/sysguard/aide-website.conf --report --report-format=json
+```
+
+These are alternative examples and require a profile with a verifiable baseline.
+They do not start other scanners; initialization, updating or promotion are
+never implicit. The AIDE audit JSON uses schema 5. For maintenance, use
+`--aide-list-profiles`, `--aide-init`, `--aide-update`, `--aide-compare` and
+`--aide-promote` according to the profile's state and only after the relevant
+checks. The previous names remain aliases.
+
 ## Example scopes
 
 | Profile | Example scope |

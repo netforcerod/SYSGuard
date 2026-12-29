@@ -14,10 +14,10 @@ import tempfile
 ROOT=Path(__file__).resolve().parents[1]
 LAYOUT=runpy.run_path(str(ROOT/"packaging/sysguard-layout.py"))
 TEMPLATE=ROOT/"packaging/debian"
-VERSION="2.4.6-1"
-APP_VERSION="2.4.6"
+VERSION="2.4.7-1"
+APP_VERSION="2.4.7"
 FILENAME=f"sysguard_{VERSION}_all.deb"
-EPOCH=int(datetime(2026,12,27,tzinfo=timezone.utc).timestamp())
+EPOCH=int(datetime(2026,12,29,tzinfo=timezone.utc).timestamp())
 CONFIGS=("aide-sysguard-v2.conf","debsecan.whitelist","sysguard.conf")
 DOCS=("copyright","README.Debian")
 
@@ -73,7 +73,7 @@ def populate(root):
         write(root,"usr/share/doc/sysguard/"+name,0o644,read_template(name))
     write(root,"usr/share/doc/sysguard/changelog.Debian.gz",0o644,
           gzip.compress(read_template("changelog"),compresslevel=9,mtime=0))
-    for schema in ("REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json","REPORT-SCHEMA-v3.json"):
+    for schema in ("REPORT-SCHEMA-v1.json","REPORT-SCHEMA-v2.json","REPORT-SCHEMA-v3.json","REPORT-SCHEMA-v5.json"):
         write(root,"usr/share/doc/sysguard/"+schema,0o644,LAYOUT["read_regular"](ROOT,schema))
     write(root,"DEBIAN/preinst",0o755,read_template("preinst"))
     write(root,"DEBIAN/conffiles",0o644,
@@ -97,7 +97,19 @@ def populate(root):
     os.utime(root,(EPOCH,EPOCH))
 
 
+def verify_release_identity():
+    # A release identity requires matching development and release manifests.
+    # collect() additionally verifies every runtime and manual payload digest.
+    for development, stable in (
+        ("DEV-PAYLOAD.sha256", "PAYLOAD.sha256"),
+        ("DEV-DEPLOY-MANIFEST.tsv", "DEPLOY-MANIFEST.tsv"),
+    ):
+        if LAYOUT["read_regular"](ROOT, development) != LAYOUT["read_regular"](ROOT, stable):
+            raise BuildError("development payload cannot use stable release identity")
+
+
 def build(output):
+    verify_release_identity()
     if os.geteuid()==0:
         raise BuildError("build as unprivileged user, not root")
     output=Path(output)

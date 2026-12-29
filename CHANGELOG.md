@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.4.7 — candidato (29 dicembre 2026)
+
+- CLI uniforme con alias storici mantenuti: diagnostica, audit, manutenzione
+  AIDE e selettori espliciti dei backend vulnerabilità.
+- Audit esclusivo `--check-aide` per il profilo selezionato, senza
+  inizializzare, aggiornare o promuovere i database.
+- Report JSON schema v5 per AIDE esclusivo; schemi v1, v2 e v3 preservati.
+- Sette suite permanenti aggiunte (144 casi), registrate nel runner
+  aggregato: 48 gruppi, 2193 casi cumulativi, più 26 verifiche schema storico.
+- Help, completion, quattro manuali, guide e Wiki bilingue aggiornati.
+- Pacchetto Debian 2.4.7-1: layout e conffile invariati; schema v5 incluso.
+- Migrazione agli identificatori canonici raccomandata per script e
+  schedulazioni in vista della dismissione degli alias nella v2.5.
+- Trivy e scansione container rimangono fuori dal perimetro di questa release.
+
 ## v2.4.6 — 28 dicembre 2026
 
 - Nuova modalità `--check-hardening`: orchestrazione di rkhunter e Lynis

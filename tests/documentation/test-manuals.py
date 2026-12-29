@@ -15,7 +15,7 @@ PAGES = {
     ("7", "sysguard-aide"): {"NOME", "DESCRIZIONE", "PROFILO LEGACY", "PROFILI ALTERNATIVI", "CICLO DI VITA", "INVENTARIO", "ESEMPI", "VEDERE ANCHE"},
     ("7", "sysguard-report"): {"NOME", "DESCRIZIONE", "FORMATI E DESTINAZIONI", "STATI", "METRICHE", "FINALIZZAZIONE", "ESEMPI", "VEDERE ANCHE"},
 }
-OPTIONS = """--check --offline --check-hardening --rkhunter --lynis --debsecan --vulnerabilities --vulnerabilities-all --oval --init --update --compare --promote --rkhunter-propupd --system-info --doctor --plan --config-check --list-aide-profiles --verbose --help --version --conf-aide --conf-rkhunter --conf-lynis --allow-debian-feed-time-anomaly --color --report --report-format --report-as""".split()
+OPTIONS = """--check --offline --check-hardening --rkhunter --lynis --debsecan --vulnerabilities --vulnerabilities-all --oval --init --update --compare --promote --rkhunter-propupd --system-info --doctor --plan --config-check --list-aide-profiles --verbose --help --version --conf-aide --conf-rkhunter --conf-lynis --allow-debian-feed-time-anomaly --color --report --report-format --report-as --aide-compare --aide-init --aide-list-profiles --aide-promote --aide-update --check-aide --check-config --check-doctor --check-lynis --check-offline --check-rkhunter --check-system-info --check-vulnerability""".split()
 MACROS = {"TH","SH","TP","B","BI","BR","I","IR","RI","PP","nf","fi"}
 def require(ok, msg):
     if not ok:

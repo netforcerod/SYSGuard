@@ -267,10 +267,14 @@ automatico del pacchetto. Il repository può essere già stato configurato.
 | debsecan | Analisi vulnerabilità pacchetti | Debian |
 | OpenSCAP OVAL | Analisi vulnerabilità | Debian / Ubuntu |
 
+Gli esempi SYSGuard seguenti usano i nomi canonici della v2.4.7.
+Su v2.4.6 o precedenti usare `--doctor` e `--config-check`; gli alias
+restano accettati dalla v2.4.7. Verificare sempre `--version`.
+
 Verificare le capacità disponibili e i suggerimenti del pacchetto:
 
 ```bash
-sudo sysguard-v2 --doctor --plan
+sudo sysguard-v2 --check-doctor --plan
 apt-cache show sysguard
 ```
 
@@ -280,8 +284,8 @@ Un modulo mancante non equivale a un controllo superato.
 ## Prima esecuzione
 
 ```bash
-sudo sysguard-v2 --doctor
-sudo sysguard-v2 --config-check
+sudo sysguard-v2 --check-doctor
+sudo sysguard-v2 --check-config
 sysguard-v2 --help
 ```
 

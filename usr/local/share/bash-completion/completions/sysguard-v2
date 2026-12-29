@@ -1,83 +1,94 @@
-# Bash completion laboratorio SYSGuard v2.4-dev-C5
-
+# Bash completion for SYSGuard; canonical commands and legacy aliases.
 _sysguard_v2()
 {
-    local cur opt
+    local cur opt command start=2
     local -a config_options=()
-
     local -a options=(
-        --check
-        --offline
-        --check-hardening
-        --init
-        --update
-        --compare
-        --promote
-        --rkhunter
-        --rkhunter-propupd
-        --debsecan
-        --vulnerabilities
-        --vulnerabilities-all
-        --oval
-        --lynis
-        --system-info
-        --doctor
-        --config-check
-        --list-aide-profiles
-        --version
-        --help
-        -h
+        --help --version --check-system-info --check-config --check-doctor
+        --check --check-offline --check-hardening --check-aide
+        --check-lynis --check-rkhunter --rkhunter-propupd --check-vulnerability
+        --aide-list-profiles --aide-init --aide-update --aide-compare --aide-promote
+        --offline --init --update --compare --promote --rkhunter
+        --debsecan --vulnerabilities --vulnerabilities-all --oval --lynis
+        --system-info --doctor --config-check --list-aide-profiles -h
     )
 
     COMPREPLY=()
-
-    if (( COMP_CWORD >= 2 )); then
-        [[ "${COMP_WORDS[1]}" == --version ]] && return 0
-        cur="${COMP_WORDS[COMP_CWORD]}"
-        case "${COMP_WORDS[1]}" in
-            --check|--offline|--doctor|--config-check)
-                config_options=(--conf-aide= --conf-rkhunter= --conf-lynis=) ;;
-            --check-hardening)
-                config_options=(--conf-rkhunter= --conf-lynis=) ;;
-            --list-aide-profiles) config_options=(--verbose) ;;
-            --init|--update|--compare|--promote) config_options=(--conf-aide=) ;;
-            --rkhunter|--rkhunter-propupd) config_options=(--conf-rkhunter=) ;;
-            --lynis) config_options=(--conf-lynis=) ;;
-            --oval|--vulnerabilities-all) config_options=(--allow-debian-feed-time-anomaly) ;;
-        esac
-        case "${COMP_WORDS[1]}" in
-            --check|--offline|--check-hardening|--init|--update|--compare|--promote|--rkhunter|--rkhunter-propupd|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis|--system-info|--doctor|--config-check|--list-aide-profiles|--help|-h)
-                config_options+=(--color=) ;;
-        esac
-        case "${COMP_WORDS[1]}" in
-            --check|--offline|--check-hardening|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all)
-                config_options+=(--report --report= --report-format=txt --report-format=json --report-as=root --report-as=operator) ;;
-        esac
-        if [[ "${COMP_WORDS[1]}" == --doctor ]]; then
-            local seen_plan=0 i
-            for ((i=2; i<COMP_CWORD; i++)); do
-                if [[ "${COMP_WORDS[i]}" == --plan ]]; then seen_plan=1; fi
-            done
-            if (( ! seen_plan )); then config_options+=(--plan); fi
-        fi
-        if [[ "$cur" == --color=* ]]; then
-            config_options=(--color=auto --color=always --color=never)
-        fi
-        for opt in "${config_options[@]}"; do
+    if (( COMP_CWORD < 1 )); then return 0; fi
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    if (( COMP_CWORD == 1 )); then
+        for opt in "${options[@]}"; do
             if [[ "$opt" == "$cur"* ]]; then COMPREPLY+=("$opt"); fi
         done
         return 0
     fi
-    (( COMP_CWORD == 1 )) || return 0
 
-    cur="${COMP_WORDS[COMP_CWORD]}"
+    command="${COMP_WORDS[1]}"
+    # Only normalize a local command token; never alter COMP_WORDS.
+    case "$command" in
+        --check-system-info) command=--system-info ;;
+        --check-config) command=--config-check ;;
+        --check-doctor) command=--doctor ;;
+        --check-offline) command=--offline ;;
+        --check-lynis) command=--lynis ;;
+        --check-rkhunter) command=--rkhunter ;;
+        --aide-list-profiles) command=--list-aide-profiles ;;
+        --aide-init) command=--init ;;
+        --aide-update) command=--update ;;
+        --aide-compare) command=--compare ;;
+        --aide-promote) command=--promote ;;
+        --check-vulnerability)
+            if (( COMP_CWORD == 2 )); then
+                for opt in auto all debsecan oval; do
+                    if [[ "$opt" == "$cur"* ]]; then COMPREPLY+=("$opt"); fi
+                done
+                return 0
+            fi
+            case "${COMP_WORDS[2]}" in
+                auto) command=--vulnerabilities ;;
+                all) command=--vulnerabilities-all ;;
+                debsecan) command=--debsecan ;;
+                oval) command=--oval ;;
+                *) return 0 ;;
+            esac
+            start=3
+            ;;
+    esac
+    [[ "$command" == --version ]] && return 0
 
-    for opt in "${options[@]}"; do
-        if [[ "$opt" == "$cur"* ]]; then
-            COMPREPLY+=("$opt")
-        fi
+    case "$command" in
+        --check|--offline|--doctor|--config-check)
+            config_options=(--conf-aide= --conf-rkhunter= --conf-lynis=) ;;
+        --check-hardening)
+            config_options=(--conf-rkhunter= --conf-lynis=) ;;
+        --list-aide-profiles) config_options=(--verbose) ;;
+        --check-aide|--init|--update|--compare|--promote) config_options=(--conf-aide=) ;;
+        --rkhunter|--rkhunter-propupd) config_options=(--conf-rkhunter=) ;;
+        --lynis) config_options=(--conf-lynis=) ;;
+        --oval|--vulnerabilities-all) config_options=(--allow-debian-feed-time-anomaly) ;;
+    esac
+    case "$command" in
+        --check|--offline|--check-hardening|--check-aide|--init|--update|--compare|--promote|--rkhunter|--rkhunter-propupd|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis|--system-info|--doctor|--config-check|--list-aide-profiles|--help|-h)
+            config_options+=(--color=) ;;
+        *) return 0 ;;
+    esac
+    case "$command" in
+        --check|--offline|--check-hardening|--check-aide|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all)
+            config_options+=(--report --report= --report-format=txt --report-format=json --report-as=root --report-as=operator) ;;
+    esac
+    if [[ "$command" == --doctor ]]; then
+        local seen_plan=0 i
+        for ((i=start; i<COMP_CWORD; i++)); do
+            if [[ "${COMP_WORDS[i]}" == --plan ]]; then seen_plan=1; fi
+        done
+        if (( ! seen_plan )); then config_options+=(--plan); fi
+    fi
+    if [[ "$cur" == --color=* ]]; then
+        config_options=(--color=auto --color=always --color=never)
+    fi
+    for opt in "${config_options[@]}"; do
+        if [[ "$opt" == "$cur"* ]]; then COMPREPLY+=("$opt"); fi
     done
-
     return 0
 }
 
