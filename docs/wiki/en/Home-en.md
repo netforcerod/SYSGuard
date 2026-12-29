@@ -9,6 +9,8 @@ configuration, scope and reports. It gives system administrators a common
 point of control without replacing the audit engines or making security
 decisions on their behalf.
 
+Version 2.4.7 is the stable release, available on GitHub and from the official APT repository.
+
 From v2.4.7 onward, the CLI uses consistent command names and retains
 the legacy aliases. Dedicated AIDE auditing checks one profile without
 running other engines or modifying trust baselines.

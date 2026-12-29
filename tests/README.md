@@ -26,7 +26,7 @@ python3 -I tests/documentation/test-manuals.py --require-render
 | `rkhunter/` | Configurazione, warning e codici di uscita |
 | `vulnerability/` | Classificatore, OVAL, correlazione e integrazione |
 
-Per il candidato v2.4.7 sono state integrate sette nuove suite permanenti
+Per la v2.4.7 sono state integrate sette nuove suite permanenti
 (144 test distinti all'interno delle rispettive suite): normalizzazione CLI,
 piano, report e dispatch AIDE esclusivo, selettori vulnerabilità, alias
 diagnostici e presentazione CLI. Le sette suite sono registrate nel

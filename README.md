@@ -2,13 +2,11 @@
 
 **Modular Linux Security Audit Orchestrator**
 
-[Sito ufficiale](https://www.sysguard.dev/)
-
 SYSGuard coordina strumenti di audit Linux già esistenti, centralizzando selezione,
 diagnostica, esiti, attendibilità e report. Non sostituisce gli scanner nativi e
 non certifica la sicurezza del sistema.
 
-Candidato **v2.4.7**. Il pacchetto nativo Debian previsto `sysguard_2.4.7-1_all.deb`
+Release stabile **v2.4.7**. Il pacchetto nativo Debian `sysguard_2.4.7-1_all.deb`
 separa il software dalle configurazioni e dai dati operativi.
 Per nuove installazioni consultare la [sezione Installazione](#installazione).
 Per migrare da una precedente installazione manuale in /usr/local,
@@ -16,9 +14,8 @@ seguire una procedura esplicita di backup, migrazione e rollback:
 il pacchetto rifiuta la presenza della precedente CLI.
 
 **Transizione CLI v2.4.7:** i comandi canonici uniformi e l'audit AIDE
-esclusivo sono disponibili nel candidato; gli alias storici restano accettati.
-La distribuzione stabile resta v2.4.6 fino al completamento dei gate di
-rilascio. Consultare la guida per aggiornare script e schedulazioni ai nomi
+esclusivo sono disponibili nella release; gli alias storici restano accettati.
+Consultare la guida per aggiornare script e schedulazioni ai nomi
 canonici in previsione della dismissione degli alias nella v2.5.
 
 ## Architettura
@@ -57,6 +54,12 @@ offline tramite fixture e verifica del pacchetto Debian installato.
 Aggiornamento operativo da v2.4.5 a v2.4.6 su NetForce verificato,
 seguito da audit hardening e completo reali, con preservazione delle
 configurazioni e della baseline AIDE.
+Collaudi v2.4.7: gate offline con 48 gruppi e 2193 casi cumulativi
+(gruppi sovrapposti), oltre a 26 verifiche dello schema JSON storico;
+matrice amd64 sulle cinque piattaforme, con dieci profili sorgente/pacchetto.
+Aggiornamento operativo da v2.4.6 e audit AIDE esclusivo su NetForce
+verificati; gli esiti di integrità sono stati sottoposti a revisione
+dell'operatore. Release pubblicata su GitHub e nel repository APT ufficiale.
 I container non replicano un audit di un host completo.
 
 ## Installazione
@@ -225,6 +228,8 @@ Per i principi applicati allo sviluppo assistito dall'AI, consultare
 ## Licenza e autore
 
 Autore e fondatore: Rodolfo Greco (NetForce).
+
+[Sito ufficiale](https://www.sysguard.dev/)
 
 Copyright (C) 2026 Rodolfo Greco (NetForce).
 

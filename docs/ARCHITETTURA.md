@@ -4,7 +4,7 @@
 
 Il diagramma rappresenta l’architettura introdotta fino alla v2.4.5.
 La modalità hardening dedicata della v2.4.6 riutilizza questi stessi componenti.
-Il candidato v2.4.7 aggiunge l'audit esclusivo AIDE riusando lo stesso ciclo
+La v2.4.7 aggiunge l'audit esclusivo AIDE riusando lo stesso ciclo
 operativo, senza nuove dipendenze scanner. `--check-doctor --plan`
 è un percorso diagnostico separato, non uno scanner. La correlazione
 CVE è interna e richiede entrambi i risultati validi su Debian. I dati
