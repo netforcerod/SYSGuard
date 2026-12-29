@@ -8,6 +8,20 @@ ad esempio per il sistema operativo, il sito web o le configurazioni di un
 database. La selezione riguarda un profilo per esecuzione, non un audit
 simultaneo di tutti i profili.
 
+## Controllo esclusivo (v2.4.7)
+
+```bash
+sudo sysguard-v2 --check-aide --conf-aide=legacy --report
+sudo sysguard-v2 --check-aide --conf-aide=/etc/sysguard/aide-website.conf --report --report-format=json
+```
+
+Gli esempi sono alternativi e richiedono un profilo con baseline verificabile.
+Non avviano altri scanner; nessuna inizializzazione, aggiornamento o promozione
+è implicita. Il JSON dell'audit AIDE usa lo schema 5. Per la manutenzione usare
+`--aide-list-profiles`, `--aide-init`, `--aide-update`, `--aide-compare` e
+`--aide-promote` secondo lo stato del profilo e solo dopo le verifiche pertinenti.
+I nomi precedenti rimangono alias.
+
 ## Esempi di perimetro
 
 | Profilo | Esempio di perimetro |

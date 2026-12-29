@@ -19,8 +19,8 @@ CENTRAL=IO["CENTRAL"]
 BINS={"aide":("/usr/bin/aide","/usr/sbin/aide"),
       "rkhunter":("/usr/bin/rkhunter","/usr/sbin/rkhunter"),
       "lynis":("/usr/sbin/lynis","/usr/bin/lynis")}
-OPERATIONAL={"--check","--offline","--check-hardening","--init","--update","--compare","--promote","--rkhunter","--rkhunter-propupd","--lynis","--debsecan","--vulnerabilities","--vulnerabilities-all","--oval"}
-AIDE_COMMAND={"--check":"check","--offline":"check","--init":"init","--update":"update","--compare":"compare","--promote":"promote"}
+OPERATIONAL={"--check-aide","--check","--offline","--check-hardening","--init","--update","--compare","--promote","--rkhunter","--rkhunter-propupd","--lynis","--debsecan","--vulnerabilities","--vulnerabilities-all","--oval"}
+AIDE_COMMAND={"--check-aide":"check","--check":"check","--offline":"check","--init":"init","--update":"update","--compare":"compare","--promote":"promote"}
 
 
 class PlanError(ValueError):

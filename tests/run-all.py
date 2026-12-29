@@ -50,6 +50,13 @@ REQUIRED=[
     ("Classificatore TEMP","tests/vulnerability/test-debsecan-temp.py",17,"unittest"),
     ("Correlazione TEMP","tests/vulnerability/test-correlate-temp.py",21,"unittest"),
     ("Report TEMP","tests/vulnerability/test-report-temp.py",18,"unittest"),
+    ("Normalizzatore CLI","tests/cli/sysguard-test-cli-normalizer.py",18,"unittest"),
+    ("Piano AIDE esclusivo","tests/cli/sysguard-test-aide-exclusive-plan.py",14,"unittest"),
+    ("Report AIDE esclusivo","tests/reporting/sysguard-test-aide-exclusive-report.py",20,"unittest"),
+    ("Dispatch AIDE esclusivo","tests/cli/sysguard-test-aide-exclusive-dispatch.py",20,"unittest"),
+    ("Selettore vulnerabilita","tests/cli/sysguard-test-vulnerability-selector.py",24,"unittest"),
+    ("Alias diagnostici","tests/cli/sysguard-test-diagnostic-aliases.py",24,"unittest"),
+    ("Presentazione CLI","tests/cli/sysguard-test-cli-presentation.py",24,"unittest"),
 ]
 OPTIONAL=("Schema JSON (sviluppo)","tests/reporting/sysguard-test-report-schema.py",26,"schema")
 
@@ -113,7 +120,7 @@ def main():
     else:
         schema_status="NOT_RUN (dipendenza sviluppo non disponibile)"
     print("="*60)
-    print("SYSGUARD - CONSOLIDAMENTO OFFLINE v2.4.6")
+    print("SYSGUARD - CONSOLIDAMENTO OFFLINE v2.4.7")
     print(f"GRUPPI SUPERATI: {sum(results)}/{len(REQUIRED)}")
     print(f"CASI IN GRUPPI SUPERATI: {passed}/{total}")
     print(f"GRUPPI FALLITI: {len(REQUIRED)-sum(results)}")

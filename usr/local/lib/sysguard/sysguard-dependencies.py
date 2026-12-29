@@ -12,7 +12,7 @@ MODULES = ("aide", "rkhunter", "lynis", "debsecan", "oval")
 OFFLINE = ("aide", "rkhunter", "lynis")
 HARDENING = ("rkhunter", "lynis")
 AIDE_OPS = ("--init", "--update", "--compare", "--promote")
-SINGLE = {"--rkhunter": "rkhunter", "--rkhunter-propupd": "rkhunter",
+SINGLE = {"--check-aide": "aide", "--rkhunter": "rkhunter", "--rkhunter-propupd": "rkhunter",
           "--lynis": "lynis", **dict.fromkeys(AIDE_OPS, "aide")}
 
 

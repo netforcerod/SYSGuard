@@ -1,6 +1,6 @@
 # Aggiornamento e rollback
 
-I manifest PAYLOAD e MAN-PAYLOAD documentano v2.4.6 nel layout manuale;
+I manifest PAYLOAD e MAN-PAYLOAD documentano il candidato v2.4.7 nel layout manuale;
 i manifest BASE documentano v2.4.3. Per il pacchetto Debian si applica
 la proiezione verificata descritta in packaging/README.md.
 Le procedure v242 e v243 seguenti sono storiche, non applicabili
@@ -87,6 +87,16 @@ prodotti: tali report non diventano compatibili con lo schema v1 o v2.
 
 Il collaudo dell'upgrade e del downgrade del nuovo pacchetto deve essere
 documentato separatamente; le procedure storiche non lo attestano.
+
+## Aggiornamento Debian 2.4.6-1 -> 2.4.7-1 (pianificato)
+
+L'uniformità CLI preserva i comandi storici come alias, e il controllo
+AIDE esclusivo riutilizza le baseline e le configurazioni esistenti: non
+richiede reinizializzazione o promozione dei database. Applicare la normale
+procedura APT dopo backup verificati e disponibilità del pacchetto di
+release; il collaudo di upgrade e rollback resta un gate separato.
+Conservare lo schema JSON v5 per i report AIDE prodotti: il downgrade
+non converte i report né ripristina automaticamente dati operativi.
 
 ## Procedura v2.4.2 -> v2.4.3
 

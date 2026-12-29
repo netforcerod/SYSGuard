@@ -12,9 +12,11 @@ Il controllo strutturale verifica separatamente organizzazione, runner,
 metadati delle licenze e perimetro del payload. Non incide sui conteggi
 del gate storico. Vedere [tests/README.md](../tests/README.md).
 
-Il gate di regressione del candidato v2.4.6 verifica 41 gruppi, 2049 casi
-cumulativi (gruppi sovrapposti, non test unici), più 26 casi opzionali
-dello schema JSON se jsonschema è disponibile. Il runner dei manuali verifica quattro manuali, copertura CLI e rendering
+Il gate di regressione del candidato v2.4.7 comprende 48 gruppi, 2193 casi
+cumulativi (gruppi sovrapposti, non test unici), più 26 casi dello
+schema JSON storico se jsonschema è disponibile. La suite permanente
+del report AIDE esclusivo verifica anche lo schema v5; jsonschema
+è necessario per eseguirla. Il conteggio registrato non è un esito. Il runner dei manuali verifica quattro manuali, copertura CLI e rendering
 nativo. I test usano fixture sintetiche e directory temporanee private;
 non eseguono scanner reali né installazioni. I test manifest verificano
 copertura, modi dichiarati e hash dei payload, coerenza versione e

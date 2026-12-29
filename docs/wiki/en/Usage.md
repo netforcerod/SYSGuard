@@ -11,6 +11,7 @@ applicable configuration. Diagnostics are not a scan.
 |---|---|
 | Identify version and platform | [Information, diagnostics and inventory (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#informazioni-diagnostica-e-inventario) |
 | General or local audit | [System audit (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#audit-di-sistema) |
+| Dedicated AIDE integrity check | [Dedicated AIDE audit (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#audit-aide-esclusivo) |
 | Hardening and rootkit checks | [Dedicated audit (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#audit-dedicato-hardening-e-ricerca-rootkit) |
 | Analyze package vulnerabilities | [Vulnerability audit (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#audit-vulnerabilità) |
 | Select configuration files | [Configuration selection (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#selezione-delle-configurazioni) |
@@ -19,15 +20,36 @@ applicable configuration. Diagnostics are not a scan.
 
 ## Quick reference
 
+From v2.4.7, choose one command at a time. These examples are alternatives,
+not a script to execute sequentially.
+
 ```bash
 sysguard-v2 --version
 sysguard-v2 --help
-sudo sysguard-v2 --doctor --plan
-sudo sysguard-v2 --offline
+sysguard-v2 --check-system-info
+sudo sysguard-v2 --check-doctor --plan
+sudo sysguard-v2 --check-config
+sudo sysguard-v2 --check
+sudo sysguard-v2 --check-offline
+sudo sysguard-v2 --check-aide --report --report-format=json
 sudo sysguard-v2 --check-hardening --report
-sudo sysguard-v2 --vulnerabilities
-sudo sysguard-v2 --vulnerabilities-all
+sudo sysguard-v2 --check-lynis
+sudo sysguard-v2 --check-rkhunter
+sudo sysguard-v2 --check-vulnerability auto
+sudo sysguard-v2 --check-vulnerability all
+sudo sysguard-v2 --check-vulnerability debsecan
+sudo sysguard-v2 --check-vulnerability oval
 ```
+
+The legacy aliases remain accepted: see the [CLI compatibility table (Italian)](https://github.com/netforcerod/SYSGuard/blob/main/docs/GUIDA-UTENTE.md#compatibilità-cli).
+A vulnerability selector is required: `auto` chooses the applicable
+backend automatically; `all` uses the applicable engines (both on Debian
+with correlation of valid results, OVAL only on Ubuntu). `debsecan` is
+for Debian, `oval` for Debian and Ubuntu. There is no fallback after a
+backend error. Trivy and container scanning are not included.
+
+The `--check-aide` mode checks only the selected AIDE profile, requires a
+verifiable baseline and does not modify databases. JSON: schema 5.
 
 The `--check-hardening` mode runs only rkhunter and Lynis, excluding AIDE
 and online vulnerability checks. It supports backend-specific configuration

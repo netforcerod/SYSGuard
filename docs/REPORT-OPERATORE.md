@@ -126,3 +126,23 @@ sudo sysguard-v2 --check-hardening --report --report-format=json
 
 Lo spinner appartiene esclusivamente alla presentazione interattiva:
 non modifica lo snapshot né viene serializzato nei report.
+
+### Audit AIDE esclusivo (v2.4.7)
+
+Il comando `--check-aide` produce JSON con `schema_version: 5`,
+`mode: aide`, `scope: host`, validabile con `REPORT-SCHEMA-v5.json`,
+anche in caso di blocco globale del preflight. Il solo modulo richiesto
+è AIDE, sul profilo selezionato. Rkhunter, Lynis, debsecan, OVAL e
+correlazione CVE risultano `NOT_REQUESTED`, con `started: false` e
+metriche vuote. Il modulo AIDE bloccato dal preflight risulta `NOT_RUN`;
+può essere avviata al massimo una procedura. Una dipendenza obbligatoria
+mancante è un errore operativo, non un controllo superato.
+
+```bash
+sudo sysguard-v2 --check-aide --report --report-format=json
+```
+
+I contratti degli schemi 1, 2 e 3 rimangono invariati. Il numero 4 è
+riservato al lavoro container della futura v2.5, non a questa release.
+La pubblicazione mantiene i vincoli di identità, destinazione e permessi
+descritti sopra; nessuna attestazione di sicurezza deriva dal report.

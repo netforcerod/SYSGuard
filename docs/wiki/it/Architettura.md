@@ -11,6 +11,11 @@ La modalità hardening dedicata riutilizza rkhunter e Lynis senza
 introdurre un nuovo scanner. L'indicatore di attività è separato
 dal modello delle evidenze e non modifica i risultati.
 
+La modalità `--check-aide` della v2.4.7 richiede un solo profilo AIDE
+e lascia gli altri scanner fuori perimetro. Il normalizzatore CLI
+riconduce comandi canonici e alias storici allo stesso dispatcher;
+non introduce nuovi motori.
+
 ## Approfondimenti tecnici
 
 - [Architettura ufficiale con diagramma](https://github.com/netforcerod/SYSGuard/blob/main/docs/ARCHITETTURA.md)

@@ -102,9 +102,9 @@ class ReleaseManifestTests(unittest.TestCase):
 
     def test_version_consistency(self):
         proc = subprocess.run(["/bin/bash", str(ROOT / CLI), "--version"], capture_output=True, text=True)
-        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "SYSGuard v2.4.6\n", ""))
+        self.assertEqual((proc.returncode, proc.stdout, proc.stderr), (0, "SYSGuard v2.4.7\n", ""))
         for path in self.manuals:
-            self.assertIn('"SYSGuard 2.4.6"', (ROOT / path).read_text().splitlines()[0])
+            self.assertIn('"SYSGuard 2.4.7"', (ROOT / path).read_text().splitlines()[0])
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ DEFAULTS = {"aide": "legacy", "rkhunter": "default", "lynis": "default"}
 COMMANDS = {
     "--check": tuple(KEYS), "--offline": tuple(KEYS),
     "--check-hardening": ("rkhunter", "lynis"),
+    "--check-aide": ("aide",),
     "--init": ("aide",), "--update": ("aide",), "--compare": ("aide",),
     "--promote": ("aide",),
     "--rkhunter": ("rkhunter",), "--rkhunter-propupd": ("rkhunter",),

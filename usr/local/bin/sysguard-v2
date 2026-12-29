@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# SYSGuard v2.4.6
+# SYSGuard v2.4.7
 # Debian / Ubuntu - AIDE / rkhunter / debsecan / OVAL / Lynis
 #
 
 set -uo pipefail
 
-VERSION="2.4.6"
+VERSION="2.4.7"
 
 # Console only. Disabled until main resolves the requested policy.
 COLOR_STDOUT=0
@@ -2027,7 +2027,13 @@ aide_profile_operation() {
     case "$rc" in
         0) result_ok "AIDE multiprofilo: operazione completata." ;;
         10) result_warning "AIDE multiprofilo: differenze rilevate." ;;
-        20) info "Promozione annullata dall'utente." ;;
+        20)
+            if [[ "$operation" == check || "$operation" == --check ]]; then
+                result_error "AIDE multiprofilo: codice inatteso durante il controllo (20)."
+            else
+                info "Promozione annullata dall'utente."
+            fi
+            ;;
         *) result_error "AIDE multiprofilo: operazione fallita (codice $rc)." ;;
     esac
 }
@@ -2160,8 +2166,9 @@ single_report_audit() {
 
 preflight_report_failure() {
     local mode="${1#--}" report_clock
+    if [[ "$mode" == check-aide ]]; then mode=aide; fi
     case "$mode" in
-        check|offline|check-hardening|lynis|rkhunter|debsecan|oval|vulnerabilities|vulnerabilities-all)
+        check|offline|check-hardening|aide|lynis|rkhunter|debsecan|oval|vulnerabilities|vulnerabilities-all)
             if report_clock="$(python_helper sysguard-report-offline.py clock)" &&
                 combined_report_render "$mode" "" "" "$report_clock" "preflight"; then
                 return 0
@@ -2345,34 +2352,54 @@ config_preflight() {
 }
 
 usage() {
-    cat <<EOF
+    cat <<EOF_HELP
 SYSGuard v${VERSION}
 
 Uso:
-  sysguard-v2 --check
-  sysguard-v2 --offline
-  sysguard-v2 --check-hardening
-  sysguard-v2 --init
-  sysguard-v2 --update
-  sysguard-v2 --compare
-  sysguard-v2 --promote
-  sysguard-v2 --rkhunter-propupd
-  sysguard-v2 --rkhunter
-  sysguard-v2 --debsecan
-  sysguard-v2 --vulnerabilities
-  sysguard-v2 --vulnerabilities-all [--allow-debian-feed-time-anomaly]
-  sysguard-v2 --oval [--allow-debian-feed-time-anomaly]
-  sysguard-v2 --lynis
-  sysguard-v2 --system-info
-  sysguard-v2 --doctor [--plan] [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
-  sysguard-v2 --config-check [--conf-aide=...] [--conf-rkhunter=...] [--conf-lynis=...]
-  sysguard-v2 --list-aide-profiles [--verbose]
+  sysguard-v2 COMANDO [OPZIONI]
   sysguard-v2 --version
-  sysguard-v2 --help
 
 Versione stabile.
 
-Presentazione (dopo il comando):
+Audit:
+  --check                       Controlli applicabili, backend vulnerabilita automatico.
+  --check-offline               Controlli senza backend vulnerabilita online.
+  --check-hardening             Solo rkhunter e Lynis.
+  --check-aide                  Solo controllo di integrita AIDE.
+  --check-lynis                 Solo audit Lynis.
+  --check-rkhunter              Solo controllo rkhunter.
+  --check-vulnerability auto|all|debsecan|oval
+      auto: Debian debsecan, oppure OVAL se debsecan assente; Ubuntu OVAL.
+            Nessun fallback in caso di errore dello scanner.
+      all: Debian entrambi i motori e correlazione dei risultati validi;
+           Ubuntu solo OVAL, il motore applicabile.
+      debsecan: Debian 12/13; non applicabile a Ubuntu.
+      oval: OpenSCAP OVAL su Debian 12/13 e Ubuntu 22.04/24.04/26.04 LTS.
+      --allow-debian-feed-time-anomaly: solo con i selettori oval e all
+      su Debian. Eccezione circoscritta ai metadati temporali -04:00,
+      esito con riserva.
+  I moduli opzionali assenti sono segnalati come saltati.
+  --check-offline non impone isolamento di rete a tutti gli strumenti nativi.
+
+Gestione AIDE:
+  --aide-list-profiles [--verbose] Inventario in sola lettura; root per i dati privati.
+  --aide-init                   Crea un nuovo database AIDE candidato.
+  --aide-update                 Genera un candidato aggiornato senza sostituire la baseline.
+  --aide-compare                Confronta baseline e candidato.
+  --aide-promote                Verifica e promuove il candidato; conferma esplicita.
+
+Manutenzione rkhunter:
+  --rkhunter-propupd            Aggiorna interattivamente le proprieta rkhunter.
+
+Diagnostica:
+  --check-system-info           Identifica piattaforma e backend vulnerabilita previsto.
+  --check-config               Risolve le selezioni e verifica i metadati dei file.
+  --check-doctor [--plan]        Rileva dipendenze disponibili e versioni dei pacchetti.
+      --plan: verifiche consultive e metadati locali APT/dpkg.
+  Nessuna scansione o modifica; non richiede privilegi root.
+  I profili alternativi operativi richiedono il preflight globale.
+
+Presentazione (dopo il comando, o dopo il selettore):
   --color=auto|always|never      Colori messaggi SYSGuard di audit e diagnostica.
       auto (default): terminale interattivo, TERM non dumb, NO_COLOR vuoto o assente.
       always: forza i colori anche su output rediretto.
@@ -2381,97 +2408,45 @@ Presentazione (dopo il comando):
       altrimenti giallo brillante. I codici di esito restano invariati.
 
 Opzioni configurazione (dopo il comando):
-  --conf-aide=legacy|PATH        --check, --offline, --init, --update, --compare, --promote
-  --conf-rkhunter=default|PATH   --check, --offline, --check-hardening, --rkhunter, --rkhunter-propupd
-  --conf-lynis=default|PATH      --check, --offline, --check-hardening, --lynis
-  Tutte anche con --doctor e --config-check.
+  --conf-aide=legacy|PATH        --check, --check-offline, --check-aide,
+                                --aide-init, --aide-update, --aide-compare, --aide-promote
+  --conf-rkhunter=default|PATH   --check, --check-offline, --check-hardening,
+                                --check-rkhunter, --rkhunter-propupd
+  --conf-lynis=default|PATH      --check, --check-offline, --check-hardening, --check-lynis
+  Tutte anche con --check-doctor e --check-config.
   Precedenza CLI > sysguard.conf > default compatibile.
-
-Comandi:
-
-  --check
-      Esegue i controlli applicabili; i moduli assenti sono segnalati come saltati.
-
-  --offline
-      Esegue i controlli senza il backend vulnerabilita online.
-
-  --check-hardening
-      Esegue esclusivamente rkhunter e Lynis.
-      Nessun controllo AIDE o vulnerabilita online.
-
-  --init
-      Crea un nuovo database AIDE candidato.
-
-  --update
-      Genera un database AIDE candidato aggiornato.
-
-  --compare
-      Confronta la baseline AIDE con il candidato.
-
-  --promote
-      Verifica e promuove il database candidato.
-      Richiede conferma esplicita.
-
-  --rkhunter-propupd
-      Aggiorna interattivamente le proprietà rkhunter.
-
-  --rkhunter
-      Esegue esclusivamente il controllo rkhunter.
-
-  --debsecan
-      Esegue il controllo vulnerabilità Debian (12/13; non Ubuntu).
-
-  --vulnerabilities
-      Debian: debsecan, oppure OVAL se debsecan assente.
-      Ubuntu: OVAL. Nessun fallback in caso di errore.
-
-  --vulnerabilities-all
-      Debian: esegue entrambi i motori e correla i risultati validi.
-      Ubuntu: esegue il solo motore applicabile OVAL.
-
-  --oval
-      Esegue OpenSCAP OVAL su Debian 12/13 e Ubuntu 22.04/24.04/26.04 LTS.
-      --allow-debian-feed-time-anomaly: solo con --oval o
-      --vulnerabilities-all su Debian. Eccezione circoscritta
-      ai metadati temporali -04:00, esito con riserva.
-
-  --lynis
-      Esegue esclusivamente l'audit Lynis.
-
-  --system-info
-      Identifica la piattaforma e il backend vulnerabilita previsto.
-      Non richiede privilegi root e non esegue audit.
-
-  --doctor
-      Rileva le dipendenze disponibili e le versioni dei pacchetti.
-      --plan: propone verifiche consultive e consulta metadati locali APT/dpkg.
-      Non richiede privilegi root e non modifica il sistema.
-
-  --config-check
-      Risolve le selezioni e verifica i metadati dei file, senza audit.
-      --conf-aide=legacy|PATH; --conf-rkhunter=default|PATH; --conf-lynis=default|PATH.
-      I profili alternativi operativi richiedono il preflight globale.
-
-  --list-aide-profiles [--verbose]
-      Inventario AIDE in sola lettura; nessuno scanner o modifica.
-      Richiede accesso root per verificare i database privati.
-
-  --version
-      Mostra soltanto la versione di SYSGuard, senza audit o privilegi root.
-      Non accetta altre opzioni.
-
-  --help
-      Mostra questo messaggio.
 
 Report TXT/JSON (solo comandi audit):
   --report                      Salva in /var/log/sysguard/reports/
-  --report=/percorso/file         Destinazione esplicita, mai sovrascritta
-  --report-as=root|operator       Root (default) o operatore sudo; operator richiede --report=FILE
-  --report-format=txt|json        Opzionale (default txt); richiede --report
+  --report=/percorso/file        Destinazione esplicita, mai sovrascritta
+  --report-as=root|operator      Root (default) o operatore sudo; operator richiede --report=FILE
+  --report-format=txt|json       Opzionale (default txt); richiede --report
+
+Informazioni:
+  --version                     Mostra solo la versione, senza audit o privilegi root.
+                                Non accetta altre opzioni.
+  --help, -h                    Mostra questo messaggio.
+
+Compatibilita (alias storici ancora accettati):
+  --offline             -> --check-offline
+  --lynis               -> --check-lynis
+  --rkhunter            -> --check-rkhunter
+  --init                -> --aide-init
+  --update              -> --aide-update
+  --compare             -> --aide-compare
+  --promote             -> --aide-promote
+  --list-aide-profiles   -> --aide-list-profiles
+  --system-info         -> --check-system-info
+  --config-check        -> --check-config
+  --doctor              -> --check-doctor
+  --vulnerabilities     -> --check-vulnerability auto
+  --vulnerabilities-all -> --check-vulnerability all
+  --debsecan            -> --check-vulnerability debsecan
+  --oval                -> --check-vulnerability oval
 
 Log:
   $LOG_FILE
-EOF
+EOF_HELP
 }
 
 # ============================================================
@@ -2544,6 +2519,32 @@ load_audit_plan() {
 }
 
 main() {
+    # Normalize only the leading command; preserve all remaining argv.
+    case "${1-}" in
+        --check-system-info) set -- --system-info "${@:2}" ;;
+        --check-config) set -- --config-check "${@:2}" ;;
+        --check-doctor) set -- --doctor "${@:2}" ;;
+        --check-offline) set -- --offline "${@:2}" ;;
+        --check-lynis) set -- --lynis "${@:2}" ;;
+        --check-rkhunter) set -- --rkhunter "${@:2}" ;;
+        --aide-list-profiles) set -- --list-aide-profiles "${@:2}" ;;
+        --aide-init) set -- --init "${@:2}" ;;
+        --aide-update) set -- --update "${@:2}" ;;
+        --aide-compare) set -- --compare "${@:2}" ;;
+        --aide-promote) set -- --promote "${@:2}" ;;
+        --check-vulnerability)
+            case "${2-}" in
+                auto) set -- --vulnerabilities "${@:3}" ;;
+                all) set -- --vulnerabilities-all "${@:3}" ;;
+                debsecan) set -- --debsecan "${@:3}" ;;
+                oval) set -- --oval "${@:3}" ;;
+                *)
+                    printf '[ERROR] Usare --check-vulnerability auto|all|debsecan|oval.\n' >&2
+                    return 2
+                    ;;
+            esac
+            ;;
+    esac
     local command="${1:---help}"
     # A standalone version query uses only Bash builtins; no helpers,
     # configuration, root privileges, logging or lock.
@@ -2624,7 +2625,7 @@ main() {
     fi
     if (( REPORT_REQUESTED )); then
         case "$command" in
-            --check|--offline|--check-hardening|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all) ;;
+            --check|--offline|--check-hardening|--check-aide|--rkhunter|--lynis|--debsecan|--oval|--vulnerabilities|--vulnerabilities-all) ;;
             *) printf '[ERROR] --report applicabile solo agli audit.\n' >&2; return 2 ;;
         esac
         if [[ "$REPORT_AS" == operator ]]; then
@@ -2714,7 +2715,7 @@ main() {
             else usage; fi
             return $?
             ;;
-        --check|--offline|--check-hardening|--init|--update|--compare|--promote|--rkhunter-propupd|--rkhunter|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis)
+        --check|--offline|--check-hardening|--check-aide|--init|--update|--compare|--promote|--rkhunter-propupd|--rkhunter|--debsecan|--vulnerabilities|--vulnerabilities-all|--oval|--lynis)
             local core
             for core in /bin/bash /usr/bin/python3 /usr/bin/flock /usr/bin/{date,cat,tee,mktemp,mkdir,stat,rm,chmod,cp,chown,mv,readlink}; do
                 if [[ ! -f "$core" || ! -x "$core" ]]; then
@@ -2776,6 +2777,9 @@ main() {
             ;;
         --check-hardening)
             hardening_check
+            ;;
+        --check-aide)
+            single_report_audit aide "${AIDE_CONF_SELECTED:-legacy: $AIDE_CONF}" required AIDE AIDE aide_audit
             ;;
         --init)
             module_dispatch required AIDE AIDE aide_route init

@@ -1,4 +1,4 @@
-.TH SYSGUARD-V2 1 "27 dicembre 2026" "SYSGuard 2.4.6" "Manuale dell'amministratore"
+.TH SYSGUARD-V2 1 "29 dicembre 2026" "SYSGuard 2.4.7" "Manuale dell'amministratore"
 .SH NOME
 sysguard-v2 \- orchestratore modulare di audit di sicurezza Linux
 .SH SINTASSI
@@ -18,9 +18,10 @@ su host o macchina virtuale.
 .SH COMANDI DI AUDIT
 .TP
 .B \-\-check
-Controlli applicabili, compreso il backend vulnerabilità online.
+Controlli applicabili, compreso il backend vulnerabilità online
+selezionato automaticamente; non equivale alla scansione con tutti i motori.
 .TP
-.B \-\-offline
+.B \-\-check-offline
 Controlli locali; esclude i backend vulnerabilità online.
 Non equivale a imporre l'isolamento di rete a tutti gli strumenti nativi.
 .TP
@@ -31,39 +32,48 @@ sono segnalati come saltati; nessuna scansione eseguibile è un errore.
 Un backend con configurazione alternativa diventa obbligatorio.
 Supporta report TXT e JSON (schema 3).
 .TP
-.B \-\-rkhunter
+.B \-\-check-aide
+Esegue esclusivamente il controllo di integrità AIDE sul profilo selezionato.
+AIDE è obbligatorio; configurazione, baseline e dipendenze devono essere
+verificate. Non inizializza, aggiorna o promuove il database.
+Esclude rkhunter, Lynis, debsecan, OpenSCAP OVAL e correlazione CVE.
+Supporta report TXT e JSON (schema 5).
+.TP
+.B \-\-check-rkhunter
 Controllo rootkit con rkhunter.
 .TP
-.B \-\-lynis
+.B \-\-check-lynis
 Audit di sicurezza Lynis.
 .TP
-.B \-\-debsecan
+.B \-\-check-vulnerability debsecan
 Scansione Debian con debsecan in modalità only-fixed e classificazione
 informativa. Gli identificativi TEMP Debian sono distinti dalle CVE,
 sempre in REVIEW e non soggetti a whitelist CVE. Non applicabile a Ubuntu.
 .TP
-.B \-\-vulnerabilities
+.B \-\-check-vulnerability auto
 Debian: debsecan, oppure OVAL se debsecan non è disponibile.
 Ubuntu: OVAL. Non effettua fallback in caso di errore dello scanner.
 .TP
-.B \-\-vulnerabilities-all
+.B \-\-check-vulnerability all
 Debian: entrambi i motori applicabili e correlazione per CVE se entrambi
 forniscono risultati validi. Ubuntu: solo OVAL.
 .TP
-.B \-\-oval
+.B \-\-check-vulnerability oval
 Scansione OpenSCAP con le definizioni OVAL della distribuzione.
+.PP
+Il selettore è obbligatorio e precede le ulteriori opzioni.
 .SH COMANDI DI MANUTENZIONE
 .TP
-.B \-\-init
-Genera una nuova baseline AIDE candidata.
+.B \-\-aide-init
+Genera un candidato iniziale AIDE, non una baseline già promossa.
 .TP
-.B \-\-update
+.B \-\-aide-update
 Genera un candidato di aggiornamento AIDE, senza sostituire la baseline.
 .TP
-.B \-\-compare
+.B \-\-aide-compare
 Confronta baseline e candidato.
 .TP
-.B \-\-promote
+.B \-\-aide-promote
 Verifica e promuove il candidato dopo conferma esplicita.
 Consultare
 .BR sysguard-aide (7).
@@ -73,22 +83,22 @@ Aggiorna il database delle proprietà rkhunter dopo conferma.
 Non eseguire per occultare rilievi ancora da investigare.
 .SH DIAGNOSTICA
 .TP
-.B \-\-system-info
+.B \-\-check-system-info
 Identifica sistema e backend previsto.
 .TP
-.B \-\-doctor
+.B \-\-check-doctor
 Verifica disponibilità e versioni dei moduli, oltre al preflight
 delle configurazioni. Non esegue scanner.
 .TP
 .B \-\-plan
-Solo con \-\-doctor: piano consultivo basato sulle evidenze e sui
+Solo con \-\-check-doctor: piano consultivo basato sulle evidenze e sui
 metadati locali di APT/dpkg; nessuna installazione o riparazione.
 .TP
-.B \-\-config-check
+.B \-\-check-config
 Verifica risoluzione e metadati delle configurazioni.
 Non costituisce validazione semantica completa.
 .TP
-.B \-\-list-aide-profiles
+.B \-\-aide-list-profiles
 Inventario AIDE in sola lettura.
 L'opzione
 .B \-\-verbose
@@ -101,26 +111,47 @@ Mostra la sintassi. È il comando predefinito.
 Stampa soltanto la versione di SYSGuard su una riga, senza privilegi
 root, configurazione, log, lock o audit. Non accetta altre opzioni.
 .SH OPZIONI
-Specificare le opzioni dopo il comando. Le opzioni di configurazione sono
+Specificare le opzioni dopo il comando (o il selettore vulnerabilità).
+Gli alias storici restano accettati, con la stessa semantica:
+.nf
+\-\-offline               -> \-\-check-offline
+\-\-lynis                 -> \-\-check-lynis
+\-\-rkhunter              -> \-\-check-rkhunter
+\-\-init                  -> \-\-aide-init
+\-\-update                -> \-\-aide-update
+\-\-compare               -> \-\-aide-compare
+\-\-promote               -> \-\-aide-promote
+\-\-list-aide-profiles    -> \-\-aide-list-profiles
+\-\-system-info           -> \-\-check-system-info
+\-\-config-check          -> \-\-check-config
+\-\-doctor                -> \-\-check-doctor
+\-\-vulnerabilities       -> \-\-check-vulnerability auto
+\-\-vulnerabilities-all   -> \-\-check-vulnerability all
+\-\-debsecan              -> \-\-check-vulnerability debsecan
+\-\-oval                  -> \-\-check-vulnerability oval
+.fi
+.PP
+Le opzioni di configurazione sono
 ammesse soltanto con i comandi pertinenti; sono tutte ammesse per
-.B \-\-doctor
+.B \-\-check-doctor
 e
-.BR \-\-config-check .
+.BR \-\-check-config .
 .TP
 .BI \-\-conf-aide= legacy|PERCORSO
-Audit generale e offline, init, update, compare, promote.
+Audit generale, offline, \-\-check-aide,
+\-\-aide-init, \-\-aide-update, \-\-aide-compare, \-\-aide-promote.
 .TP
 .BI \-\-conf-rkhunter= default|PERCORSO
-Audit generale, offline, check-hardening, rkhunter e rkhunter-propupd.
+Audit generale, offline, check-hardening, check-rkhunter e rkhunter-propupd.
 .TP
 .BI \-\-conf-lynis= default|PERCORSO
-Audit generale, offline, check-hardening e lynis.
+Audit generale, offline, check-hardening e check-lynis.
 .TP
 .B \-\-allow-debian-feed-time-anomaly
 Solo su Debian con
-.B \-\-oval
+.B \-\-check-vulnerability oval
 o
-.BR \-\-vulnerabilities-all .
+.BR "\-\-check-vulnerability all" .
 Consente una specifica eccezione temporale per i metadati Debian con
 offset -04:00. L'interpretazione rimane un'ipotesi dichiarata e genera
 una riserva di attendibilità; non è una disattivazione delle verifiche.
@@ -193,12 +224,13 @@ Lock operativo comune.
 .SH ESEMPI
 .nf
 sysguard-v2 \-\-version
-sysguard-v2 \-\-doctor
-sudo sysguard-v2 \-\-offline \-\-report
+sysguard-v2 \-\-check-doctor
+sudo sysguard-v2 \-\-check-offline \-\-report
 sudo sysguard-v2 \-\-check-hardening \-\-report \-\-report-format=json
-sudo sysguard-v2 \-\-offline \-\-report-as=operator \-\-report=./audit.txt
-sudo sysguard-v2 \-\-vulnerabilities-all \-\-report \-\-report-format=json
-sudo sysguard-v2 \-\-list-aide-profiles \-\-verbose
+sudo sysguard-v2 \-\-check-aide \-\-report \-\-report-format=json
+sudo sysguard-v2 \-\-check-offline \-\-report-as=operator \-\-report=./audit.txt
+sudo sysguard-v2 \-\-check-vulnerability all \-\-report \-\-report-format=json
+sudo sysguard-v2 \-\-aide-list-profiles \-\-verbose
 .fi
 .SH VEDERE ANCHE
 .BR sysguard.conf (5),

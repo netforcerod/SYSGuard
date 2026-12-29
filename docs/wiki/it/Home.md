@@ -9,6 +9,10 @@ configurazioni, perimetri e report. È pensato per l'amministratore che desidera
 un punto di controllo comune, senza sostituire i motori di audit o delegare
 automaticamente le proprie decisioni di sicurezza.
 
+Dalla v2.4.7 la CLI presenta nomi uniformi e mantiene gli alias storici.
+L'audit AIDE esclusivo permette di verificare un profilo senza eseguire
+gli altri motori o modificare le baseline.
+
 ## Da dove iniziare
 
 | Percorso | Per chi |

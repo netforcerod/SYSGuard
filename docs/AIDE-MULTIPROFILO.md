@@ -73,7 +73,7 @@ sudo test ! -L /etc/sysguard/aide-website.conf
 sudo mkdir -m 0700 /var/lib/sysguard/aide-profiles/website
 sudo install -o root -g root -m 0600 -T \
     docs/examples/aide/website.conf /etc/sysguard/aide-website.conf
-sudo sysguard-v2 --config-check --conf-aide=/etc/sysguard/aide-website.conf
+sudo sysguard-v2 --check-config --conf-aide=/etc/sysguard/aide-website.conf
 sudo aide --config=/etc/sysguard/aide-website.conf --config-check
 )
 ```
@@ -92,7 +92,7 @@ qui si usa una variabile per evitare errori di selezione.
 
 ```bash
 CONF=/etc/sysguard/aide-website.conf
-sudo sysguard-v2 --init --conf-aide="$CONF"
+sudo sysguard-v2 --aide-init --conf-aide="$CONF"
 ```
 
 Il primo init genera un candidato. Valutare indipendentemente lo stato
@@ -100,21 +100,24 @@ iniziale dell'host e il perimetro effettivo prima di confermare la prima
 promozione; nessuno dei due costituisce prova che il sistema sia integro.
 
 ```bash
-sudo sysguard-v2 --promote --conf-aide="$CONF"
-sudo sysguard-v2 --offline --conf-aide="$CONF" --report
+sudo sysguard-v2 --aide-promote --conf-aide="$CONF"
+sudo sysguard-v2 --check-aide --conf-aide="$CONF" --report
 ```
 
-L'audit offline richiama anche rkhunter e Lynis, se disponibili; l'opzione
-AIDE seleziona un solo profilo per quell'audit. Non è un audit simultaneo
-di tutti i profili e non avvia i backend vulnerabilità online.
+Dalla v2.4.7, `--check-aide` controlla esclusivamente AIDE sul profilo
+selezionato, senza altri scanner né manutenzione della baseline. Il report
+JSON (aggiungere `--report-format=json`) usa lo schema 5. Per l'audit locale
+combinato scegliere invece `--check-offline`, che richiama anche rkhunter e
+Lynis se disponibili. Nessuna modalità verifica simultaneamente tutti i profili.
+I comandi storici di manutenzione restano alias.
 
 Quando un cambiamento è stato investigato e ritenuto autorizzato:
 
 ```bash
-sudo sysguard-v2 --update --conf-aide="$CONF"
-sudo sysguard-v2 --compare --conf-aide="$CONF"
+sudo sysguard-v2 --aide-update --conf-aide="$CONF"
+sudo sysguard-v2 --aide-compare --conf-aide="$CONF"
 # Solo dopo revisione delle differenze, con conferma interattiva:
-sudo sysguard-v2 --promote --conf-aide="$CONF"
+sudo sysguard-v2 --aide-promote --conf-aide="$CONF"
 ```
 
 Non automatizzare la promozione. Un candidato non è una baseline e un esito
@@ -125,7 +128,7 @@ come cambiamento legittimo. Consultare riepilogo, log e
 ## Inventario e gestione nel tempo
 
 ```bash
-sudo sysguard-v2 --list-aide-profiles --verbose
+sudo sysguard-v2 --aide-list-profiles --verbose
 ```
 
 Verificare separatamente identità, baseline, candidato e backup di ciascun

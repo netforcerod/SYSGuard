@@ -10,7 +10,7 @@ ContractError=MODEL["ContractError"]
 
 LABELS={"aide":"AIDE","rkhunter":"rkhunter","lynis":"Lynis","debsecan":"debsecan",
         "oval":"OpenSCAP OVAL","cve_correlation":"Correlazione CVE"}
-MODES={"check":"Audit completo","offline":"Audit offline",
+MODES={"aide":"Integrita filesystem (AIDE)", "check":"Audit completo","offline":"Audit offline",
        "check-hardening":"Hardening e ricerca rootkit","lynis":"Lynis",
        "rkhunter":"rkhunter","debsecan":"debsecan","oval":"OpenSCAP OVAL",
        "vulnerabilities":"Vulnerabilita (backend automatico)",
