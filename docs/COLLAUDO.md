@@ -12,7 +12,7 @@ Il controllo strutturale verifica separatamente organizzazione, runner,
 metadati delle licenze e perimetro del payload. Non incide sui conteggi
 del gate storico. Vedere [tests/README.md](../tests/README.md).
 
-Il gate di regressione del candidato v2.4.7 comprende 48 gruppi, 2193 casi
+Il gate di regressione della v2.4.7 comprende 48 gruppi, 2193 casi
 cumulativi (gruppi sovrapposti, non test unici), più 26 casi dello
 schema JSON storico se jsonschema è disponibile. La suite permanente
 del report AIDE esclusivo verifica anche lo schema v5; jsonschema

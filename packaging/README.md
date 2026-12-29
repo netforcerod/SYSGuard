@@ -1,8 +1,7 @@
 # SYSGuard v2.4.7 — Packaging Debian
 
-La procedura seguente riguarda il candidato 2.4.7-1. Installazione e
-pubblicazione operative sono subordinate ai gate dedicati; la release
-stabile rimane 2.4.6-1 fino alla pubblicazione. Il candidato aggiunge
+La procedura seguente riguarda la release stabile 2.4.7-1, pubblicata
+su GitHub e nel repository APT ufficiale. La release aggiunge
 `--check-aide`, i comandi canonici CLI e lo schema JSON v5.
 I comandi storici restano alias.
 

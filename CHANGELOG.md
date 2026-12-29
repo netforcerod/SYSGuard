@@ -1,6 +1,6 @@
 # Changelog
 
-## v2.4.7 — candidato (29 dicembre 2026)
+## v2.4.7 — 29 dicembre 2026
 
 - CLI uniforme con alias storici mantenuti: diagnostica, audit, manutenzione
   AIDE e selettori espliciti dei backend vulnerabilità.

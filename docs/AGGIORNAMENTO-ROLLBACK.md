@@ -1,6 +1,6 @@
 # Aggiornamento e rollback
 
-I manifest PAYLOAD e MAN-PAYLOAD documentano il candidato v2.4.7 nel layout manuale;
+I manifest PAYLOAD e MAN-PAYLOAD documentano la release v2.4.7 nel layout manuale;
 i manifest BASE documentano v2.4.3. Per il pacchetto Debian si applica
 la proiezione verificata descritta in packaging/README.md.
 Le procedure v242 e v243 seguenti sono storiche, non applicabili

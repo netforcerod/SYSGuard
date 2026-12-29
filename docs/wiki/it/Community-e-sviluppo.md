@@ -19,7 +19,7 @@ di un progetto indipendente.
 
 Non inserire segreti, log contenenti dati sensibili o dettagli di
 vulnerabilità non ancora divulgate nelle issue pubbliche: seguire le
-indicazioni di SECURITY.md.
+indicazioni di [SECURITY.md](https://github.com/netforcerod/SYSGuard/security).
 
 ## Licenza
 

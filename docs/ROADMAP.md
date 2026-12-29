@@ -1,7 +1,7 @@
 # Roadmap
 
-- v2.4.7 (candidato): uniformità CLI con alias retrocompatibili, audit AIDE
-  esclusivo e schema JSON v5; consolidamento prima del rilascio.
+- v2.4.7: uniformità CLI con alias retrocompatibili, audit AIDE
+  esclusivo e schema JSON v5; release stabile pubblicata su GitHub e APT.
 - v2.4.6: audit hardening dedicato, schema JSON v3, indicatore di attività
   interattivo, palette rinnovata; consolidamento documentazione e collaudi.
 - v2.4.5: gestione identificativi TEMP Debian, metriche separate e schema JSON v2.

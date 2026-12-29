@@ -27,6 +27,7 @@ SHARED = {"_Sidebar.md": "_Sidebar", "_Footer.md": "_Footer"}
 SOURCES = PAGES | SHARED
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 OFFICIAL = {GITHUB, GITHUB + "/issues", GITHUB + "/releases",
+            GITHUB + "/security",
             "https://www.sysguard.dev/"}
 
 

@@ -18,7 +18,7 @@ independent project.
 - [Official releases](https://github.com/netforcerod/SYSGuard/releases)
 
 Do not include secrets, logs containing sensitive data or details of
-undisclosed vulnerabilities in public issues. Follow SECURITY.md.
+undisclosed vulnerabilities in public issues. Follow [SECURITY.md](https://github.com/netforcerod/SYSGuard/security).
 
 ## License
 
